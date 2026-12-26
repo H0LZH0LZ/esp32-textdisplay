@@ -235,8 +235,10 @@
 
   // ------------------------------------------------------------ Gerätezustand (Textdisplay.ino)
   const BOARDS = D.boards;
+  // ?vorschau: Die Übersichtsseite zeigt die Demo im Auslieferungszustand, eigene gespeicherte Werte bleiben unberührt
+  const store = /[?&]vorschau/.test(location.search) ? { getItem: () => null, setItem() {}, removeItem() {} } : localStorage;
   let boardKey = 's2';
-  try { const b = localStorage.getItem(SAVE_KEY + 'board'); if (BOARDS[b]) boardKey = b; } catch (e) {}
+  try { const b = store.getItem(SAVE_KEY + 'board'); if (BOARDS[b]) boardKey = b; } catch (e) {}
   const wish = /[?&]board=(\w+)/.exec(location.search);     // ?board=s3: nur für diesen Aufruf, z. B. auf der Übersichtsseite
   if (wish && BOARDS[wish[1]]) boardKey = wish[1];
   let LCD_W, LCD_H, fb, img, cv, cx2d;
@@ -254,13 +256,13 @@
   function defaults() { return JSON.parse(JSON.stringify(D.defaults)); }
   function loadSaved() {
     let c = defaults();
-    try { const s = JSON.parse(localStorage.getItem(SAVE_KEY + 'cfg') || 'null'); if (s && typeof s === 'object') Object.assign(c, s); } catch (e) {}
+    try { const s = JSON.parse(store.getItem(SAVE_KEY + 'cfg') || 'null'); if (s && typeof s === 'object') Object.assign(c, s); } catch (e) {}
     return c;
   }
   let saved = JSON.parse(JSON.stringify(cfg));
   function saveConfig() {
     saved = JSON.parse(JSON.stringify(cfg));
-    try { localStorage.setItem(SAVE_KEY + 'cfg', JSON.stringify(saved)); } catch (e) {}
+    try { store.setItem(SAVE_KEY + 'cfg', JSON.stringify(saved)); } catch (e) {}
   }
   const charsMax = () => BOARDS[boardKey].charsMax;
   function constrain(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -599,7 +601,7 @@
     const was = cfg.lang;
     cfg.lang = l; saved.lang = l;
     if (was !== l) applyConfig(true);   // Uhr: englisch mit AM/PM, also andere Breite
-    try { localStorage.setItem(SAVE_KEY + 'cfg', JSON.stringify(saved)); } catch (e) {}
+    try { store.setItem(SAVE_KEY + 'cfg', JSON.stringify(saved)); } catch (e) {}
     return reply(200, 'OK');
   }
   // Wird von der Einstellungsseite im Rahmen aufgerufen (statt fetch)
@@ -618,7 +620,7 @@
         else if (path === '/api/log') resolve(reply(200, lines.join('\n') + '\n'));
         else if (path === '/api/restart') { restart(800); resolve(code('ok')); }
         else if (path === '/api/reset') {
-          try { localStorage.removeItem(SAVE_KEY + 'cfg'); } catch (e) {}
+          try { store.removeItem(SAVE_KEY + 'cfg'); } catch (e) {}
           saved = defaults(); clampSaved(); restart(800); setTimeout(loadPage, 2600); resolve(code('ok'));
         }
         else if (path === '/api/scan') resolve(reply(200, scan(/\?poll/.test(url)), 'application/json'));
@@ -647,7 +649,7 @@
   function loadPage() { if (typeof window.load === 'function') window.load(); }
   function setBoard(k, initial) {
     boardKey = k;
-    if (!initial) { try { localStorage.setItem(SAVE_KEY + 'board', k); } catch (e) {} }
+    if (!initial) { try { store.setItem(SAVE_KEY + 'board', k); } catch (e) {} }
     $('boardBtn').innerHTML = boardItem(k);
     document.querySelectorAll('#boardList li').forEach(li => li.setAttribute('aria-selected', li.dataset.v === k ? 'true' : 'false'));
     document.documentElement.dataset.board = k;
@@ -715,7 +717,7 @@
     $('rstBtn').addEventListener('click', () => { log(T('RESET: Neustart', 'RESET: restart')); restart(0); });
     $('wipeBtn').addEventListener('click', () => {
       if (!confirm(T('Demo zurücksetzen? Alle hier gespeicherten Einstellungen werden gelöscht.', 'Reset the demo? All settings saved here are deleted.'))) return;
-      try { localStorage.removeItem(SAVE_KEY + 'cfg'); } catch (e) {}
+      try { store.removeItem(SAVE_KEY + 'cfg'); } catch (e) {}
       saved = defaults(); clampSaved(); boot(); loadPage();
     });
     setBoard(boardKey, true);
