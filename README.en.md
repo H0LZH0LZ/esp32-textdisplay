@@ -2,6 +2,17 @@
 
 🇩🇪 [Deutsch](README.md) · 🇬🇧 **English**
 
+A small display that shows any text or the time in the style of a **16-segment display**, for the
+**Waveshare ESP32-S2-LCD-0.96** and the **LILYGO T-Display-S3**.
+
+![Preview](web/display.png)
+
+**[Project page with browser installation](https://h0lzh0lz.github.io/esp32-textdisplay/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-textdisplay/demo/)**
+
+> **Status:** tested on the board.
+
+## Features
+
 Firmware for the **Waveshare ESP32-S2-LCD-0.96** (ESP32-S2, 0.96″ IPS LCD 160×80, ST7735S, default)
 and alternatively for the **LILYGO T-Display-S3** (ESP32-S3, 1.9″ IPS LCD 320×170, ST7789).
 It shows a freely configurable text in the style of a **16-segment display**. The text is stored
@@ -25,15 +36,27 @@ uses the 24-hour format (20:05, 13.12.26). The time comes from the internet via
 browser** with one click and then keeps running in the display (time zone Germany, daylight saving
 time automatic).
 
-![Preview](vorschau.png)
+## Installation
 
-**Try it without a device:** [demo in the browser](https://h0lzh0lz.github.io/esp32-textdisplay/demo/) with the real settings page and a simulated display.
+In detail in **[FLASHEN.md](FLASHEN.md)** (German). In short:
+- **Web browser** (Chrome/Edge): use the project page https://h0lzh0lz.github.io/esp32-textdisplay/
+  (choose the board there). Or write the matching file from **Releases → latest** with the
+  [Espressif web flasher](https://espressif.github.io/esptool-js/) at address `0x0`:
+  `textdisplay.bin` for the Waveshare ESP32-S2-LCD-0.96 (default),
+  `textdisplay-t-display-s3.bin` for the LILYGO T-Display-S3.
+- **Arduino IDE:** download the ZIP (release `Textdisplay-Arduino.zip` or *Code → Download ZIP*),
+  open `Textdisplay/Textdisplay.ino`, board **ESP32S2 Dev Module** or **LilyGo T-Display-S3**,
+  *USB CDC On Boot*: **Enabled**. The matching display is detected automatically from the chip.
+- **PlatformIO:** `pio run -e esp32s2-lcd -t upload` or `pio run -e t-display-s3 -t upload`
+
+**When flashing for the first time:** hold **BOOT**, briefly press **RESET**, then release BOOT.
+After flashing press **RESET** once (on the T-Display-S3 the button is called **RST**).
+
+## Operation
 
 > **Only want to change the text?** There is a simple step-by-step [guide](ANLEITUNG.md) (German)
 > and a **quick guide for printing** (one A4 sheet, double-sided, with pictures): [docs/Anleitung-A4-EN.pdf](docs/Anleitung-A4-EN.pdf),
 > in German: [docs/Anleitung-A4.pdf](docs/Anleitung-A4.pdf).
-
-## Operation
 
 ### Web page (recommended)
 1. The display opens its own Wi-Fi hotspot:
@@ -112,23 +135,7 @@ Letters, digits, space and
 - All other characters (e.g. emojis, `:` `;` `@` `~`) are **removed from the text**; double spaces
   created this way are merged.
 
-## Flashing
-
-In detail in **[FLASHEN.md](FLASHEN.md)** (German). In short:
-- **Web browser** (Chrome/Edge): use the project page https://h0lzh0lz.github.io/esp32-textdisplay/
-  (choose the board there). Or write the matching file from **Releases → latest** with the
-  [Espressif web flasher](https://espressif.github.io/esptool-js/) at address `0x0`:
-  `textdisplay.bin` for the Waveshare ESP32-S2-LCD-0.96 (default),
-  `textdisplay-t-display-s3.bin` for the LILYGO T-Display-S3.
-- **Arduino IDE:** download the ZIP (release `Textdisplay-Arduino.zip` or *Code → Download ZIP*),
-  open `Textdisplay/Textdisplay.ino`, board **ESP32S2 Dev Module** or **LilyGo T-Display-S3**,
-  *USB CDC On Boot*: **Enabled**. The matching display is detected automatically from the chip.
-- **PlatformIO:** `pio run -e esp32s2-lcd -t upload` or `pio run -e t-display-s3 -t upload`
-
-**When flashing for the first time:** hold **BOOT**, briefly press **RESET**, then release BOOT.
-After flashing press **RESET** once (on the T-Display-S3 the button is called **RST**).
-
-## Hardware / pins
+## Hardware
 
 **Waveshare ESP32-S2-LCD-0.96** (SPI):
 
@@ -153,7 +160,8 @@ After flashing press **RESET** once (on the T-Display-S3 the button is called **
 | LCD power (power on) | 15 |
 | BOOT button | 0 (the second button, GPIO 14, is not used) |
 
-## Project structure
+## Building it yourself
+
 - `Textdisplay/Textdisplay.ino`: main program (Wi-Fi, web server, console, scrolling text)
 - `Textdisplay/seg16.h`: 16-segment character set and renderer with anti-aliasing
 - `Textdisplay/display.h`: picks the display driver matching the chip (ESP32-S2 or ESP32-S3)
@@ -170,3 +178,13 @@ After flashing press **RESET** once (on the T-Display-S3 the button is called **
 - `fonts/Raleway-VF.ttf`: source for `font.h` (SIL Open Font License, see `fonts/OFL.txt`)
 - `docs/anleitung-a4/fonts/`: Raleway font for the guide (SIL Open Font License, see `OFL.txt`)
 - `.github/workflows/firmware.yml`: automatic build and release
+
+## Origin and licenses
+
+MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Included or used:
+
+| What | Source | License |
+|---|---|---|
+| Font of the web pages and the guide | [Raleway](https://github.com/impallari/Raleway), reduced in the firmware as “Textdisplay Sans” | [SIL OFL 1.1](fonts/OFL.txt) |
+| Browser installation | [ESP Web Tools](https://github.com/esphome/esp-web-tools) with German texts added | [Apache 2.0](web/ewt/LICENSE) |
+| Arduino | [arduino-esp32](https://github.com/espressif/arduino-esp32) | LGPL 2.1 |

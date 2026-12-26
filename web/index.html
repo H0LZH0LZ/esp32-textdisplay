@@ -6,9 +6,6 @@
 <title>Textdisplay</title>
 <meta name="description" content="Textdisplay: Firmware für ESP32-S2- und ESP32-S3-Boards mit kleinem LCD. Zeigt Text oder Uhrzeit im Stil einer 16-Segment-Anzeige.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23b23a26'/%3E%3Cpath fill='%23fff' d='M7 6h18l-2 3H9zM14.5 10h3v6.5h-3zM14.5 17.5h3V26h-3z'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
 <script>
 // Kopf-Skript: Darstellung, Sprache und Menüzustand vor dem ersten Zeichnen setzen
 var KEY = 'textdisplay.';
@@ -26,8 +23,9 @@ var KEY = 'textdisplay.';
   } catch (e) {}
 })();
 </script>
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<script type="module" src="ewt/install-button.js"></script>
 <style>
+@font-face{font-family:'Raleway';src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
 /* ---------- Farben ---------- */
 :root {
   color-scheme: light dark;
@@ -134,6 +132,8 @@ h2.coll .arr { margin-left: auto; width: 20px; height: 20px; color: var(--acc); 
 
 /* Einstieg */
 .intro .hero { padding: 20px 0 16px; border-top: 4px solid var(--acc); margin: 10px 0 0; }
+.hero .shot { display: block; max-width: 640px; margin: 0 auto 18px; }
+.hero .shot img { display: block; width: 100%; height: auto; padding: 10px; background: #0c0c0e; border-radius: 10px; box-shadow: inset 0 0 0 1px #2a2a2e; }
 .hero .ht { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
 .hero p { margin: 0; font-size: 14px; color: var(--mute); }
 
@@ -273,7 +273,7 @@ footer.copy { text-align: center; font-size: 12px; color: var(--mute); opacity: 
   <a href="#projekt"><span data-l="de">Projekt</span><span data-l="en">Project</span></a>
   <a href="#links"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></a>
 
-  <a href="#kap1"><span data-l="de">Installieren</span><span data-l="en">Install</span></a>
+  <a href="#kap1"><span data-l="de">Installation</span><span data-l="en">Installation</span></a>
   <a class="subnav" data-l="de" href="#kap1-1">Im Browser installieren</a>
   <a class="subnav" data-l="en" href="#kap1-1-en">Install in the browser</a>
   <a class="subnav" data-l="de" href="#kap1-2">Andere Wege</a>
@@ -309,7 +309,7 @@ footer.copy { text-align: center; font-size: 12px; color: var(--mute); opacity: 
   <a class="subnav" data-l="de" href="#kap5-2">LILYGO T-Display-S3</a>
   <a class="subnav" data-l="en" href="#kap5-2-en">LILYGO T-Display-S3</a>
 
-  <a href="#kap6"><span data-l="de">Hilfe bei Problemen</span><span data-l="en">Troubleshooting</span></a>
+  <a href="#kap6"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></a>
 
   <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></a>
 </nav>
@@ -324,6 +324,7 @@ footer.copy { text-align: center; font-size: 12px; color: var(--mute); opacity: 
   </h2>
   <section class="intro">
     <div class="hero">
+      <a class="shot" href="demo/" target="_blank" rel="noopener"><img src="display.png" width="960" height="510" alt="Display mit dem Text HALLO als 16-Segment-Anzeige / Display showing the text HALLO as a 16-segment display"></a>
       <p class="ht" data-l="de">Text oder Uhrzeit als 16-Segment-Anzeige</p>
       <p class="ht" data-l="en">Text or time as a 16-segment display</p>
       <p data-l="de">Firmware für kleine ESP32-Boards mit LCD. Der Text wird mit dem Handy eingestellt, ohne App und ohne Internet.
@@ -351,7 +352,7 @@ footer.copy { text-align: center; font-size: 12px; color: var(--mute); opacity: 
 
 <!-- ============ 1 Installieren ============ -->
 <div class="grp" id="kap1">
-  <h2 class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">1</span><span data-l="de">Installieren</span><span data-l="en">Install</span><svg class="arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></h2>
+  <h2 class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">1</span><span data-l="de">Installation</span><span data-l="en">Installation</span><svg class="arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></h2>
   <section><div class="doc">
     <h3 id="kap1-1" data-l="de">1.1 Im Browser installieren</h3>
     <h3 id="kap1-1-en" data-l="en">1.1 Install in the browser</h3>
@@ -674,7 +675,7 @@ pio run -e t-display-s3 -t upload</code></pre>
 
 <!-- ============ 6 Hilfe ============ -->
 <div class="grp" id="kap6">
-  <h2 class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">6</span><span data-l="de">Hilfe bei Problemen</span><span data-l="en">Troubleshooting</span><svg class="arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></h2>
+  <h2 class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">6</span><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span><svg class="arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></h2>
   <section><div class="doc">
     <div class="tw" data-l="de"><table>
       <thead><tr><th>Problem</th><th>Lösung</th></tr></thead>
@@ -712,9 +713,10 @@ pio run -e t-display-s3 -t upload</code></pre>
     <div class="tw"><table>
       <thead><tr><th>Name</th><th data-l="de">Verwendung</th><th data-l="en">Use</th><th data-l="de">Lizenz</th><th data-l="en">License</th></tr></thead>
       <tbody>
+        <tr><td>Textdisplay</td><td data-th="Verwendung / Use"><span data-l="de">Firmware, Werkzeuge, diese Seite</span><span data-l="en">firmware, tools, this page</span></td><td data-th="Lizenz / License"><a href="https://github.com/H0LZH0LZ/esp32-textdisplay/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a></td></tr>
         <tr><td><a href="https://github.com/espressif/arduino-esp32" target="_blank" rel="noopener">Arduino-ESP32</a></td><td data-th="Verwendung / Use"><span data-l="de">Grundlage der Firmware (WLAN, Webserver, Einstellungen)</span><span data-l="en">firmware base (Wi-Fi, web server, settings)</span></td><td data-th="Lizenz / License">LGPL-2.1</td></tr>
         <tr><td><a href="https://github.com/espressif/esp-idf" target="_blank" rel="noopener">ESP-IDF</a> (esp_lcd, SNTP)</td><td data-th="Verwendung / Use"><span data-l="de">Display-Bus des T-Display-S3, Zeitabgleich</span><span data-l="en">display bus of the T-Display-S3, time sync</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
-        <tr><td><a href="https://github.com/esphome/esp-web-tools" target="_blank" rel="noopener">ESP Web Tools</a></td><td data-th="Verwendung / Use"><span data-l="de">Installieren im Browser (nutzt esptool-js), geladen von unpkg.com</span><span data-l="en">installing in the browser (uses esptool-js), loaded from unpkg.com</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
+        <tr><td><a href="https://github.com/esphome/esp-web-tools" target="_blank" rel="noopener">ESP Web Tools</a></td><td data-th="Verwendung / Use"><span data-l="de">Installieren im Browser (nutzt esptool-js), Fassung mit deutschen Texten</span><span data-l="en">installing in the browser (uses esptool-js), version with German texts added</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
         <tr><td><a href="https://fonts.google.com/specimen/Raleway" target="_blank" rel="noopener">Raleway</a></td><td data-th="Verwendung / Use"><span data-l="de">Schrift dieser Seite und der A4-Anleitung</span><span data-l="en">font of this page and the A4 guide</span></td><td data-th="Lizenz / License">SIL OFL 1.1</td></tr>
         <tr><td><a href="https://github.com/siemens/ix" target="_blank" rel="noopener">Siemens iX</a></td><td data-th="Verwendung / Use"><span data-l="de">nur Designvorlage, nicht eingebunden</span><span data-l="en">design reference only, not included</span></td><td data-th="Lizenz / License">MIT</td></tr>
       </tbody></table></div>
