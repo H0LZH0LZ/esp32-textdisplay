@@ -60,7 +60,7 @@ Nach dem Flashen einmal **RESET** drücken (beim T-Display-S3 heißt die Taste *
 1. Das Display startet einen eigenen WLAN-Hotspot:
    **SSID `Textdisplay`**, in der **Standardeinstellung ohne Passwort**.
    Ein Passwort (min. 8 Zeichen) lässt sich im Abschnitt *WLAN* der Weboberfläche festlegen:
-   Haken bei „Hotspot ohne Passwort“ entfernen, Passwort eingeben, „WLAN speichern & neu starten“.
+   Haken bei „Hotspot ohne Passwort“ entfernen, Passwort eingeben, „Hotspot speichern“.
    Haken wieder setzen = zurück zum offenen Hotspot. Auch `/reset` in der Konsole stellt den
    Standard (offen) wieder her.
 2. Mit dem Handy verbinden. Die Einstellungsseite öffnet sich meist automatisch (Captive Portal),
@@ -71,6 +71,7 @@ Nach dem Flashen einmal **RESET** drücken (beim T-Display-S3 heißt die Taste *
    automatisch gespeichert.
 4. Optional kann im Abschnitt *WLAN* ein vorhandenes WLAN (z. B. zu Hause) eingetragen werden. Das Display ist dann
    zusätzlich unter **http://textdisplay.local** (bzw. seiner IP-Adresse) erreichbar.
+   Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt `textdisplay-1.local`, das zweite `textdisplay-2.local`. Auf `textdisplay.local` hört das erste.
 
 Die Einstellungsseite gibt es auf Deutsch und Englisch (Menü **☰** oben links: Sprache, Darstellung hell/dunkel und die Abschnitte, die sich einzeln oder alle zusammen einklappen lassen); bis zur Auswahl folgt sie der Sprache des Handys. Oben steht eine Live-Vorschau des Displays, die beim Scrollen stehen bleibt. Im Menü unter **Hilfe** lässt sich die Kurzanleitung als PDF herunterladen; sie ist in der Firmware enthalten und klappt daher auch ohne Internet (beim Bauen mit der Arduino IDE verweist der Link auf die Projektseite).
 Die Umschaltung gilt fürs ganze Gerät: Meldungen auf dem Display (z. B. WLAN-Info) und die serielle Konsole wechseln mit (in der Konsole: `/lang de` bzw. `/lang en`).
@@ -113,8 +114,8 @@ unverändert. `/help` zeigt alle Befehle.
 | `/clock <0\|1>` | Uhrzeit statt Text anzeigen (mit führender Null, z. B. `09:05`; ab 6 Zeichen mit Sekunden) | 0 / 1 | `0` |
 | `/time` | Uhrzeit und ihre Quelle anzeigen (Internet, manuell, nicht gestellt) | | |
 | `/time <HH:MM[:SS]>` | Uhrzeit von Hand stellen, z. B. `/time 14:30` | | |
-| `/wifi <SSID> [Passwort]` | mit vorhandenem WLAN verbinden, danach Neustart; `/wifi` allein entfernt es | | – |
-| `/hotspot <SSID> [Passwort]` | eigenen Hotspot einstellen, danach Neustart; ohne Passwort offen | Passwort min. 8 Zeichen | `Textdisplay`, offen |
+| `/wifi <SSID> [Passwort]` | WLAN speichern und verbinden, bis zu 8 Netze; `/wifi` allein vergisst alle | | – |
+| `/hotspot <SSID> [Passwort]` | eigenen Hotspot einstellen; ohne Passwort offen | Passwort min. 8 Zeichen | `Textdisplay`, offen |
 | `/lang <de\|en>` | Sprache der Konsole und der Meldungen auf dem Display (z. B. WLAN-Info); die Einstellungsseite stellt sie beim Umschalten der Sprache mit um | de / en | beim ersten Öffnen der Einstellungsseite deren Sprache, bis dahin Deutsch |
 | `/info` | aktuelle Einstellungen und Netzwerk anzeigen | | |
 | `/defaults` | Darstellung auf Standard zurücksetzen; Text und WLAN bleiben | | |

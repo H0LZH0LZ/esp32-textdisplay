@@ -52,7 +52,7 @@ button.sec{background:var(--card2);color:var(--fg);border-color:var(--line)}butt
 .val{flex:none;min-width:2.2em;text-align:right;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.chk label{margin:0;font-size:16px;color:var(--fg)}
 small{display:block;margin-top:8px;font-size:14px;line-height:1.4;color:var(--mute)}
-#msg,#wmsg{margin-top:8px;color:var(--ok);font-weight:400}#msg:empty,#wmsg:empty{display:none}#msg.err,#wmsg.err{color:var(--err)}
+#msg{margin-top:8px;color:var(--ok);font-weight:400}#msg:empty{display:none}#msg.err{color:var(--err)}
 /* Meldung zum automatischen Speichern: kurz unten eingeblendet */
 #msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100% - 32px);margin:0;padding:8px 14px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:15px;pointer-events:none;transition:opacity .3s}
 #msg.gone{opacity:0}
@@ -95,6 +95,8 @@ h2.coll:has(#allBtn){padding-right:84px}h2.coll:has(#allBtn:hover)::before{backg
 .pcb{display:flex;gap:8px;padding:8px;background:#15161a;border-radius:8px;box-shadow:inset 0 0 0 1px #2a2c33}
 .bezel{flex:1;min-width:0;aspect-ratio:2/1;max-height:min(24vh,190px);padding:6px;background:#050505;border-radius:var(--rad);box-shadow:inset 0 0 0 1px #222}
 #lcd{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;transition:filter .2s}
+.nl{list-style:none;margin:0;padding:0}.nl li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
+.nl button{flex:none;width:auto;margin:0}.nl .tap{cursor:pointer}#wstat{margin:10px 0 0}form form,section>form{margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
 </style></head><body>
 <div id="prog"></div>
 <h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu"><span class="m">☰</span><span class="x">✕</span></button><span>Textdisplay</span></h1>
@@ -166,16 +168,31 @@ Sonst wird sie beim Öffnen dieser Seite vom Handy übernommen und läuft danach
 </form>
 
 <h2 id="s_wifi" data-i="wifi">WLAN</h2>
-<form id="w" class="card">
-<small data-i="h_wifi">Optional: ein vorhandenes WLAN (z. B. zu Hause), mit dem sich das Display zusätzlich verbindet. Danach ist es unter <b>http://textdisplay.local</b> erreichbar.</small>
-<label data-i="ssid">WLAN-Name (SSID)</label><input type="text" name="ssid" id="ssid">
-<label data-i="pass">WLAN-Passwort</label><input type="password" name="pass" placeholder="(unverändert)" data-p="unch">
-<label data-i="apssid">Hotspot-Name</label><input type="text" name="apssid" id="apssid">
-<div class="chk"><input type="checkbox" id="apopen" name="apopen" value="1"><label for="apopen" data-i="apopen">Hotspot ohne Passwort (offen)</label></div>
-<div id="appw"><label data-i="appass">Hotspot-Passwort (min. 8 Zeichen)</label><input type="password" name="appass" placeholder="(unverändert)" data-p="unch"></div>
-<button type="submit" class="sec" data-i="wsave">WLAN speichern &amp; neu starten</button>
-<div id="wmsg"></div>
+<section class="card">
+<small data-i="h_wifi">Optional: vorhandene WLANs (z. B. zu Hause), mit denen sich das Display zusätzlich verbindet. Danach ist es dort unter <b>http://textdisplay.local</b> erreichbar. Der Hotspot bleibt an.</small>
+<div id="wstat"></div>
+<label data-i="nets">Gespeicherte Netze</label>
+<ul class="nl" id="nets"></ul>
+<button type="button" class="sec" id="scanBtn" data-i="scan">Netze suchen</button>
+<ul class="nl" id="found"></ul>
+<form id="w" autocomplete="off">
+<label for="ssid" data-i="ssid">WLAN-Name (SSID)</label><input type="text" name="ssid" id="ssid" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label for="wpw" data-i="pass">WLAN-Passwort</label><input type="password" name="pw" id="wpw" maxlength="63">
+<small data-i="h_pass">Für offene Netze leer lassen. Bis zu 8 Netze, das Display nimmt das stärkste.</small>
+<button type="submit" class="sec" data-i="wsave">Netz speichern und verbinden</button>
 </form>
+<form id="nf" autocomplete="off">
+<label for="host" data-i="host">Name im Netz</label><input type="text" id="host" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<small data-i="h_host">Buchstaben, Ziffern und Bindestrich. Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt …-1.local, das nächste -2. Auf den Namen ohne Nummer hört das erste.</small>
+<button type="submit" class="sec" data-i="save">Speichern</button>
+</form>
+<form id="h" autocomplete="off">
+<label for="apssid" data-i="apssid">Hotspot-Name</label><input type="text" name="apssid" id="apssid" maxlength="32" required>
+<div class="chk"><input type="checkbox" id="apopen" name="apopen" value="1"><label for="apopen" data-i="apopen">Hotspot ohne Passwort (offen)</label></div>
+<div id="appw"><label data-i="appass">Hotspot-Passwort (min. 8 Zeichen)</label><input type="password" name="appass" maxlength="63" autocomplete="new-password" placeholder="(unverändert)" data-p="unch"></div>
+<button type="submit" class="sec" data-i="hsave">Hotspot speichern</button>
+</form>
+</section>
 <div class="act">
 <div id="msg"></div>
 <button type="button" class="sec" id="defaults" data-i="defaults">Standardeinstellungen wiederherstellen</button>
@@ -197,10 +214,11 @@ width:'Character width (% of height)',thick:'Stroke thickness (% of height)',sla
 scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',fade:'Cross-fade per step (ms, 0 = off)',
 flip:'Rotate the display by 180°',defaults:'Restore default settings',
 h_defaults:'Resets colors, font, brightness, scrolling and rotation. Text and Wi-Fi are kept.',
-wifi:'Wi-Fi',h_wifi:'Optional: an existing Wi-Fi network (e.g. at home) the display also connects to. It is then reachable at <b>http://textdisplay.local</b>.',
+wifi:'Wi-Fi',h_wifi:'Optional: existing Wi-Fi networks (e.g. at home) the display also connects to. It is then reachable there at <b>http://textdisplay.local</b>. The hotspot stays on.',nets:'Saved networks',scan:'Search networks',h_pass:'Leave empty for open networks. Up to 8 networks, the display uses the strongest.',
+host:'Name in the network',h_host:'Letters, digits and hyphens. Several boards on the same network number themselves: the first is called …-1.local, the next -2. The first one also answers to the name without a number.',save:'Save',hsave:'Save hotspot',
 ssid:'Wi-Fi name (SSID)',pass:'Wi-Fi password',apssid:'Hotspot name',apopen:'Hotspot without password (open)',
-appass:'Hotspot password (min. 8 characters)',wsave:'Save Wi-Fi &amp; restart'};
-const ERR={pw_short:['Hotspot-Passwort muss mindestens 8 Zeichen haben.','The hotspot password must have at least 8 characters.'],
+appass:'Hotspot password (min. 8 characters)',wsave:'Save network and connect'};
+const ERR={invalid:['Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen','Name 1–32 characters, password empty or 8–63 characters'],full:['Schon 8 Netze gespeichert, bitte erst eins löschen','8 networks saved already, please delete one first'],badname:['Nur Buchstaben, Ziffern und Bindestrich','Letters, digits and hyphens only'],pw_short:['Hotspot-Passwort muss mindestens 8 Zeichen haben.','The hotspot password must have at least 8 characters.'],
 pw_missing:['Bitte ein Hotspot-Passwort eingeben oder „ohne Passwort“ anhaken.','Please enter a hotspot password or tick “without password”.'],
 time:['Ungültige Zeit','Invalid time']};
 const LK='textdisplay.lang',$=id=>document.getElementById(id),doc=document.documentElement;
@@ -268,7 +286,7 @@ thmSel();
 // andere Fenster derselben Seite (z. B. die Demo) wechseln mit
 addEventListener('storage',e=>{if(e.key===LK&&e.newValue&&e.newValue!==lang){chosen=true;setLang(e.newValue,true);devLang()}
  if(e.key==='textdisplay.theme'){thm(e.newValue);thmSel()}});
-const f=document.getElementById('f'),w=document.getElementById('w');
+const f=document.getElementById('f'),w=document.getElementById('w'),h=document.getElementById('h');
 const ranges=['ghost','width','thick','slant','bright','speed','gap','fade'];
 function hex(n){return '#'+n.toString(16).padStart(6,'0')}
 function upd(){ranges.forEach(k=>document.getElementById('v_'+k).textContent=f[k].value)}
@@ -276,8 +294,8 @@ function upd(){ranges.forEach(k=>document.getElementById('v_'+k).textContent=f[k
 function rowsVis(){const two=f.rows.value==='2';document.getElementById('row2').style.display=two?'':'none';
  document.getElementById('l_text').textContent=two?T('Zeile 1','Row 1'):T('Angezeigter Text','Displayed text');}
 let timer=null;
-function pwVis(){document.getElementById('appw').style.display=w.apopen.checked?'none':''}
-w.apopen.addEventListener('change',pwVis);
+function pwVis(){document.getElementById('appw').style.display=h.apopen.checked?'none':''}
+h.apopen.addEventListener('change',pwVis);
 // Meldung unten, verschwindet nach ein paar Sekunden
 let msgT=null;
 function note(ok,t){const m=$('msg');msgCls('msg',ok);m.textContent=t;m.classList.remove('gone');clearTimeout(msgT);
@@ -301,10 +319,26 @@ f.addEventListener('input',e=>{
  if(e.target.name)dirty.add(e.target.name);
  upd();rowsVis();clearTimeout(timer);timer=setTimeout(()=>send(true),250);saveSoon(1500)});
 f.addEventListener('submit',e=>{e.preventDefault();saveSoon(0)});
-w.addEventListener('submit',async e=>{e.preventDefault();
- const r=await fetch('/api/wifi',{method:'POST',body:new URLSearchParams(new FormData(w))});
- msgCls('wmsg',r.ok);document.getElementById('wmsg').textContent=r.ok?T('Gespeichert – Display startet neu …','Saved – the display restarts …'):T('Fehler: ','Error: ')+errText(await r.text());});
-function errText(c){const m=ERR[c.trim()];return m?T(m[0],m[1]):c}
+// ---- WLAN: gespeicherte Netze, Suche, Name im Netz, Hotspot
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function wpost(u,d){let r='';try{r=(await(await fetch(u,{method:'POST',body:new URLSearchParams(d)})).json()).r}catch(e){}
+ const m=r==='ok'?['Gespeichert ✓','Saved ✓']:ERR[r]||['Keine Antwort vom Display','No answer from the display'];note(r==='ok',T(m[0],m[1]));wstatus();return r==='ok'}
+async function wstatus(){let s;try{s=await(await fetch('/api/status')).json()}catch(e){return}
+ $('wstat').innerHTML=(s.online?T('Verbunden mit ','Connected to ')+'<b>'+esc(s.ssid)+'</b> ('+s.rssi+' dBm)<br>http://'+esc(s.host)+'.local<br>http://'+esc(s.ip):T('Mit keinem Netz verbunden','Not connected to a network'))
+  +(s.boards.length?'<br>'+T('Weitere Boards: ','Other boards: ')+s.boards.map(b=>'<a href="http://'+esc(b[1])+'/">'+esc(b[0])+'</a>').join(', '):'');
+ if(document.activeElement!==$('host'))$('host').value=s.base;
+ const u=$('nets');u.innerHTML=s.nets.length?'':'<li>'+T('Noch keins','None yet')+'</li>';
+ s.nets.forEach(n=>{const l=document.createElement('li'),b=document.createElement('button');l.append(n);b.type='button';b.className='sec';b.textContent=T('Löschen','Delete');
+  b.onclick=()=>{if(confirm(T('„'+n+'“ löschen?','Delete “'+n+'”?')))wpost('/api/wifi/delete',{ssid:n})};l.append(b);u.append(l)})}
+$('scanBtn').onclick=async()=>{const u=$('found');$('scanBtn').disabled=true;u.innerHTML='<li>'+T('Suche läuft …','Searching …')+'</li>';let r=null;
+ try{r=await(await fetch('/api/scan')).json();for(let i=0;r.running&&i<25;i++){await new Promise(f=>setTimeout(f,700));r=await(await fetch('/api/scan?poll')).json()}}catch(e){}
+ const a=(r&&r.networks||[]).sort((a,b)=>b.rssi-a.rssi);u.innerHTML=a.length?'':'<li>'+T('Keine Netze gefunden','No networks found')+'</li>';
+ a.forEach(n=>{const l=document.createElement('li');l.className='tap';l.tabIndex=0;l.innerHTML=esc(n.ssid)+'<span>'+n.rssi+' dBm</span>';l.onclick=()=>{w.ssid.value=n.ssid;w.pw.focus()};
+  l.onkeydown=e=>{if(e.key==='Enter')l.click()};u.append(l)});$('scanBtn').disabled=false};
+w.addEventListener('submit',async e=>{e.preventDefault();if(await wpost('/api/wifi',{ssid:w.ssid.value.trim(),pw:w.pw.value})){w.ssid.value='';w.pw.value=''}});
+$('nf').addEventListener('submit',e=>{e.preventDefault();$('host').blur();wpost('/api/host',{name:$('host').value.trim()})});
+h.addEventListener('submit',async e=>{e.preventDefault();if(await wpost('/api/hotspot',new FormData(h))){h.appass.value='';load()}});
+wstatus();setInterval(wstatus,5000);
 document.getElementById('defaults').addEventListener('click',async()=>{
  if(!confirm(T('Alle Darstellungs-Einstellungen auf Standard zurücksetzen?','Reset all display settings to defaults?')))return;
  clearTimeout(saveT);clearTimeout(timer);dirty.clear();   // ausstehendes Speichern wuerde den Standard ueberschreiben
@@ -335,7 +369,7 @@ function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
  dev=c.tsrc==='none'?null:c.now;devAt=Date.now();src=c.tsrc;tshow();
  document.documentElement.classList.toggle('noclock',c.hasclock===false);   // Board ohne Uhrzeit
  if(c.hasclock!==false&&c.tsrc!=='ntp'&&!synced){synced=true;tsync();}
- w.ssid.value=c.ssid;w.apssid.value=c.apssid;w.apopen.checked=c.apopen;pwVis();
+ if(document.activeElement!==h.apssid)h.apssid.value=c.apssid;h.apopen.checked=c.apopen;pwVis();
   cfgc=c;info();
  // Geraet ohne Sprache: Sprache dieser Seite uebernehmen; sonst ohne eigene Wahl die des Geraets zeigen
  if(!c.lang)devLang();else if(!chosen&&c.lang!==lang)setLang(c.lang,true);

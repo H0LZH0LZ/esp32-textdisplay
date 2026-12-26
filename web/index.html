@@ -446,7 +446,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <p>Schieberegler und Farben wirken sofort auf dem Display und werden automatisch gespeichert.
         <b>Standardeinstellungen wiederherstellen</b> setzt die Darstellung zurück, Text und WLAN bleiben erhalten.
         Ist ein vorhandenes WLAN eingetragen, ist die Seite zusätzlich unter <b class="mono">http://textdisplay.local</b> erreichbar.
-        Die Seite gibt es auf Deutsch und Englisch: Sprache und Darstellung im Menü <b>☰</b> oben links, bis zur Auswahl folgt sie der Sprache des Handys. Meldungen auf dem Display und die serielle Konsole wechseln mit.</p>
+        Die Seite gibt es auf Deutsch und Englisch: Sprache und Darstellung im Menü <b>☰</b> oben links, bis zur Auswahl folgt sie der Sprache des Handys. Meldungen auf dem Display und die serielle Konsole wechseln mit. Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt <code>textdisplay-1.local</code>, das zweite <code>textdisplay-2.local</code>. Auf <code>textdisplay.local</code> hört das erste.</p>
 
       <h3 id="kap2-3">2.3 Uhrzeit</h3>
       <p>Die Uhrzeit gibt es nur auf dem Waveshare ESP32-S2-LCD-0.96; das LILYGO T-Display-S3 zeigt nur Text.
@@ -483,7 +483,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <p>Sliders and colors take effect immediately and are saved automatically.
         <b>Restore default settings</b> resets the appearance; text and Wi-Fi are kept.
         With an existing Wi-Fi network configured, the page is also reachable at <b class="mono">http://textdisplay.local</b>.
-        The page is in German or English: language and appearance in the menu <b>☰</b> at the top left, until you choose it follows the language of your phone. Messages on the display and the serial console follow.</p>
+        The page is in German or English: language and appearance in the menu <b>☰</b> at the top left, until you choose it follows the language of your phone. Messages on the display and the serial console follow. Several boards on the same network number themselves: the first is called <code>textdisplay-1.local</code>, the second <code>textdisplay-2.local</code>. The first one also answers to <code>textdisplay.local</code>.</p>
 
       <h3 id="kap2-3-en">2.3 Clock</h3>
       <p>The clock is only available on the Waveshare ESP32-S2-LCD-0.96; the LILYGO T-Display-S3 shows text only.
@@ -541,7 +541,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <h3 id="kap3-2">3.2 WLAN und Passwort</h3>
       <ul>
         <li><b>Hotspot:</b> Name <b>Textdisplay</b>, in der Standardeinstellung ohne Passwort. Zum Festlegen unter <b>WLAN</b> den Haken
-          „Hotspot ohne Passwort“ entfernen, ein Passwort mit mindestens 8 Zeichen eingeben und <b>WLAN speichern &amp; neu starten</b>.</li>
+          „Hotspot ohne Passwort“ entfernen, ein Passwort mit mindestens 8 Zeichen eingeben und <b>Hotspot speichern</b>.</li>
         <li><b>Vorhandenes WLAN (optional):</b> WLAN-Name und WLAN-Passwort eintragen. Das Display bleibt zusätzlich über seinen Hotspot erreichbar
           und holt sich die Uhrzeit aus dem Internet.</li>
         <li><b>Passwort vergessen:</b> BOOT-Taste 2× drücken (zeigt es an) oder 5 s halten (löscht es).</li>
@@ -577,7 +577,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <h3 id="kap3-2-en">3.2 Wi-Fi and password</h3>
       <ul>
         <li><b>Hotspot:</b> name <b>Textdisplay</b>, open by default. To set a password, untick
-          “Hotspot without password (open)” under <b>Wi-Fi</b>, enter at least 8 characters and tap <b>Save Wi-Fi &amp; restart</b>.</li>
+          “Hotspot without password (open)” under <b>Wi-Fi</b>, enter at least 8 characters and tap <b>Save hotspot</b>.</li>
         <li><b>Existing Wi-Fi (optional):</b> enter Wi-Fi name and Wi-Fi password. The display stays reachable via its hotspot as well
           and fetches the time from the internet.</li>
         <li><b>Forgot the password:</b> press BOOT 2× (shows it) or hold it for 5 s (clears it).</li>
@@ -643,7 +643,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         <tr><td><code>/flip &lt;0|1&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Anzeige um 180° drehen</span><span data-l="en">rotate display by 180°</span></td></tr>
         <tr><td><code>/clock &lt;0|1&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Uhrzeit statt Text anzeigen</span><span data-l="en">show time instead of text</span></td></tr>
         <tr><td><code>/time [HH:MM[:SS]]</code></td><td data-th="Wirkung / Effect"><span data-l="de">Uhrzeit anzeigen bzw. von Hand stellen</span><span data-l="en">show the time or set it by hand</span></td></tr>
-        <tr><td><code>/wifi &lt;SSID&gt; [PW]</code></td><td data-th="Wirkung / Effect"><span data-l="de">mit vorhandenem WLAN verbinden; allein: WLAN entfernen</span><span data-l="en">join an existing Wi-Fi network; alone: remove it</span></td></tr>
+        <tr><td><code>/wifi &lt;SSID&gt; [PW]</code></td><td data-th="Wirkung / Effect"><span data-l="de">WLAN speichern und verbinden (bis zu 8); allein: alle vergessen</span><span data-l="en">save a Wi-Fi network and connect (up to 8); alone: forget them all</span></td></tr>
         <tr><td><code>/hotspot &lt;SSID&gt; [PW]</code></td><td data-th="Wirkung / Effect"><span data-l="de">eigenen Hotspot einstellen, ohne PW offen (sonst min. 8 Zeichen)</span><span data-l="en">configure own hotspot, open without PW (else min. 8 characters)</span></td></tr>
         <tr><td><code>/lang &lt;de|en&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Sprache von Konsole und Display-Meldungen (folgt sonst der Einstellungsseite)</span><span data-l="en">language of console and display messages (otherwise follows the settings page)</span></td></tr>
         <tr><td><code>/info</code></td><td data-th="Wirkung / Effect"><span data-l="de">Einstellungen, Board, Uhrzeit und Netzwerk anzeigen</span><span data-l="en">show settings, board, time and network</span></td></tr>

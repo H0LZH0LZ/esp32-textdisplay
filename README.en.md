@@ -63,7 +63,7 @@ After flashing press **RESET** once (on the T-Display-S3 the button is called **
    **SSID `Textdisplay`**, **without a password by default**.
    A password (at least 8 characters) can be set in the *Wi-Fi* section of the web page:
    untick “Hotspot without password (open)”, enter a password, then
-   “Save Wi-Fi & restart”. Ticking the box again returns to the open
+   “Save hotspot”. Ticking the box again returns to the open
    hotspot. `/reset` in the console also restores the default (open).
 2. Connect your phone. The settings page usually opens automatically (captive portal),
    otherwise open **http://192.168.4.1** in the browser.
@@ -73,6 +73,7 @@ After flashing press **RESET** once (on the T-Display-S3 the button is called **
    saved automatically.
 4. Optionally an existing Wi-Fi network (e.g. at home) can be entered in the *Wi-Fi* section. The display is then also
    reachable at **http://textdisplay.local** (or its IP address).
+   Several boards on the same network number themselves: the first is called `textdisplay-1.local`, the second `textdisplay-2.local`. The first one also answers to `textdisplay.local`.
 
 The settings page is available in German and English (menu **☰** at the top left: language, light/dark appearance and the sections, which collapse one by one or all at once); until you choose, it follows the language of your phone. At the top a live preview of the display stays in place while scrolling. Under **Help** in the menu the quick guide can be downloaded as a PDF; it is part of the firmware, so this also works without internet (when built with the Arduino IDE the link points to the project page).
 The switch applies to the whole device: messages on the display (e.g. Wi-Fi info) and the serial console follow (in the console: `/lang de` or `/lang en`).
@@ -115,8 +116,8 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `/clock <0\|1>` | show the time instead of the text (with leading zero, e.g. `09:05`; from 6 characters with seconds) | 0 / 1 | `0` |
 | `/time` | show the time and its source (internet, manual, not set) | | |
 | `/time <HH:MM[:SS]>` | set the time by hand, e.g. `/time 14:30` | | |
-| `/wifi <SSID> [password]` | connect to an existing Wi-Fi network, then restart; `/wifi` alone removes it | | – |
-| `/hotspot <SSID> [password]` | set up the own hotspot, then restart; open without a password | password min. 8 characters | `Textdisplay`, open |
+| `/wifi <SSID> [password]` | save a Wi-Fi network and connect, up to 8 networks; `/wifi` alone forgets them all | | – |
+| `/hotspot <SSID> [password]` | set up the own hotspot; open without a password | password min. 8 characters | `Textdisplay`, open |
 | `/lang <de\|en>` | language of the console and of messages on the display (e.g. Wi-Fi info); the settings page switches it along with its language | de / en | the language of the settings page when it is first opened, German until then |
 | `/info` | show the current settings and network | | |
 | `/defaults` | reset the look to defaults; text and Wi-Fi stay | | |

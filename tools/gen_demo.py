@@ -59,7 +59,7 @@ def defaults(ino):
     m = re.search(r'struct Config \{(.*?)\n\};', ino, re.S)
     if not m:
         fail('struct Config nicht gefunden')
-    d = {'text': '', 'text2': '', 'ssid': '', 'pass': ''}
+    d = {'text': '', 'text2': '', 'ssid': ''}
     # Strings ohne Startwert sind leer (z. B. lang: noch nicht gewählt)
     for name in re.findall(r'^\s*String\s+(\w+)\s*;', m.group(1), re.M):
         d.setdefault(name, '')

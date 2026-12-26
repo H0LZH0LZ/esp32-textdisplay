@@ -237,6 +237,8 @@
   const BOARDS = D.boards;
   let boardKey = 's2';
   try { const b = localStorage.getItem(SAVE_KEY + 'board'); if (BOARDS[b]) boardKey = b; } catch (e) {}
+  const wish = /[?&]board=(\w+)/.exec(location.search);     // ?board=s3: nur für diesen Aufruf, z. B. auf der Übersichtsseite
+  if (wish && BOARDS[wish[1]]) boardKey = wish[1];
   let LCD_W, LCD_H, fb, img, cv, cx2d;
   const seg = new Seg16();
   let cfg = loadSaved();
@@ -389,7 +391,7 @@
     let s = L('WLAN ', 'WIFI ') + cfg.apSsid;
     if (cfg.apPass) s += ' PW ' + cfg.apPass;
     s += ' IP ' + AP_IP;
-    if (cfg.ssid && timeSource === 'ntp') s += ' ' + cfg.ssid + ' IP ' + STA_IP;
+    if (cfg.ssid && timeSource === 'ntp') s += ' ' + cfg.ssid + ' ' + (cfg.host || 'textdisplay') + '-1.local IP ' + STA_IP;
     return s;
   }
   function showOverlay(text, ms) { overlayText = toDisplayText(text); overlayUntil = millis() + ms; scrollPos = 0; }
@@ -514,7 +516,7 @@
       text: cfg.text, text2: cfg.text2, on: cfg.on, bg: cfg.bg, ghost: cfg.ghost, chars: cfg.chars, charsmax: b.charsMax, rows: cfg.rows,
       width: cfg.width, thick: cfg.thick, slant: cfg.slant, bright: cfg.bright, speed: cfg.speed, gap: cfg.gap, fade: cfg.fade,
       flip: cfg.flip, clock: cfg.clock, tsrc: timeValid ? timeSource : 'none', now: Math.floor(deviceNow() / 1000), board: b.name, hasclock: b.hasClock,
-      ssid: cfg.ssid, apssid: cfg.apSsid, apopen: !cfg.apPass, apip: AP_IP, lang: cfg.lang || '', staip: cfg.ssid && timeSource === 'ntp' ? STA_IP : ''
+      apssid: cfg.apSsid, apopen: !cfg.apPass, apip: AP_IP, lang: cfg.lang || '', staip: cfg.ssid && timeSource === 'ntp' ? STA_IP : ''
     });
   }
   const NUM = ['ghost', 'chars', 'rows', 'width', 'thick', 'slant', 'bright', 'speed', 'gap', 'fade'];
@@ -535,7 +537,7 @@
   }
   function postDefaults() {
     const d = defaults();
-    for (const k of ['text', 'text2', 'ssid', 'pass', 'apSsid', 'apPass', 'clock', 'lang']) d[k] = cfg[k];
+    for (const k of ['text', 'text2', 'ssid', 'nets', 'host', 'apSsid', 'apPass', 'clock', 'lang']) d[k] = cfg[k];
     cfg = d; applyConfig(true); saveConfig();
     log(T('Darstellung auf Standard zurückgesetzt', 'Look reset to defaults'));
     return reply(200, 'OK');
@@ -548,19 +550,46 @@
     log(T('Uhrzeit vom Browser übernommen', 'Time taken from the browser'));
     return reply(200, 'OK');
   }
+  // WLAN: gespeicherte Netze, Name im Netz und Hotspot wie in der Firmware, verbunden wird nur scheinbar
+  const nets = () => Array.isArray(cfg.nets) ? cfg.nets : (cfg.nets = cfg.ssid ? [cfg.ssid] : []);
+  const code = c => reply(200, JSON.stringify({ r: c }), 'application/json');
+  let scanAt = 0;
+  const FOUND = [['FRITZ!Box Demo', -52, 0], ['Werkstatt', -67, 0], ['Gast', -74, 1]];
+  function getStatus() {
+    const on = nets().length > 0, host = cfg.host || 'textdisplay';
+    return JSON.stringify({ base: host, host: host + '-1', boards: [], online: +on, ssid: cfg.ssid, ip: on ? STA_IP : '', rssi: on ? -52 : 0, nets: nets() });
+  }
+  function scan(poll) {
+    if (!poll) scanAt = Date.now();
+    return Date.now() - scanAt < 1200 ? '{"running":1}' : JSON.stringify({ running: 0, networks: FOUND.map(f => ({ ssid: f[0], rssi: f[1], open: f[2] })) });
+  }
   function postWifi(a) {
-    const apPass = a.get('appass') || '', apOpen = a.get('apopen') === '1';
-    if (!apOpen && apPass.length > 0 && apPass.length < 8) return reply(400, 'pw_short');
-    if (!apOpen && !apPass && !cfg.apPass) return reply(400, 'pw_missing');
-    cfg.ssid = a.get('ssid') || '';
-    if (a.get('pass')) cfg.pass = a.get('pass');
-    if (!cfg.ssid) cfg.pass = '';
-    if (a.get('apssid')) cfg.apSsid = a.get('apssid');
-    if (apOpen) cfg.apPass = ''; else if (apPass) cfg.apPass = apPass;
+    const n = (a.get('ssid') || '').trim(), pw = a.get('pw') || '';
+    if (!n || n.length > 32 || (pw && (pw.length < 8 || pw.length > 63))) return code('invalid');
+    if (!nets().includes(n)) { if (nets().length >= 8) return code('full'); nets().push(n); }
+    cfg.ssid = n; saveConfig();
+    ntpAt = millis() + 2500;                       // Uhrzeit kommt dann aus dem Internet
+    log(T('WLAN gespeichert, verbinde', 'Wi-Fi saved, connecting'));
+    return code('ok');
+  }
+  function deleteWifi(a) {
+    cfg.nets = nets().filter(n => n !== a.get('ssid')); cfg.ssid = cfg.nets[0] || ''; saveConfig();
+    return code('ok');
+  }
+  function postHost(a) {
+    if (!/^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/i.test(a.get('name') || '')) return code('badname');
+    cfg.host = a.get('name').toLowerCase(); saveConfig();
+    return code('ok');
+  }
+  function postHotspot(a) {
+    const n = (a.get('apssid') || '').trim(), pw = a.get('appass') || '', open = a.get('apopen') === '1';
+    if (!n || n.length > 32) return code('invalid');
+    if (!open && pw && (pw.length < 8 || pw.length > 63)) return code('pw_short');
+    if (!open && !pw && !cfg.apPass) return code('pw_missing');
+    cfg.apSsid = n; if (open) cfg.apPass = ''; else if (pw) cfg.apPass = pw;
     saveConfig();
-    log(T('WLAN gespeichert, Display startet neu', 'Wi-Fi saved, display restarts'));
-    restart(1500);
-    return reply(200, 'OK');
+    log(T('Hotspot gespeichert', 'Hotspot saved'));
+    return code('ok');
   }
   function postLang(a) {
     const l = a.get('lang');
@@ -584,7 +613,12 @@
         else if (path === '/api/config' && method === 'POST') resolve(postConfig(a));
         else if (path === '/api/defaults' && method === 'POST') resolve(postDefaults());
         else if (path === '/api/time' && method === 'POST') resolve(postTime(a));
+        else if (path === '/api/status') resolve(reply(200, getStatus(), 'application/json'));
+        else if (path === '/api/scan') resolve(reply(200, scan(/\?poll/.test(url)), 'application/json'));
         else if (path === '/api/wifi' && method === 'POST') resolve(postWifi(a));
+        else if (path === '/api/wifi/delete' && method === 'POST') resolve(deleteWifi(a));
+        else if (path === '/api/host' && method === 'POST') resolve(postHost(a));
+        else if (path === '/api/hotspot' && method === 'POST') resolve(postHotspot(a));
         else if (path === '/api/lang' && method === 'POST') resolve(postLang(a));
         else resolve(reply(404, 'Nicht gefunden'));
       }, 40 + Math.random() * 60);
@@ -604,7 +638,7 @@
   function loadPage() { if (typeof window.load === 'function') window.load(); }
   function setBoard(k, initial) {
     boardKey = k;
-    try { localStorage.setItem(SAVE_KEY + 'board', k); } catch (e) {}
+    if (!initial) { try { localStorage.setItem(SAVE_KEY + 'board', k); } catch (e) {} }
     $('boardBtn').innerHTML = boardItem(k);
     document.querySelectorAll('#boardList li').forEach(li => li.setAttribute('aria-selected', li.dataset.v === k ? 'true' : 'false'));
     document.documentElement.dataset.board = k;

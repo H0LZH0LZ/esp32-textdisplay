@@ -10,8 +10,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
-#include <DNSServer.h>
-#include <ESPmDNS.h>
 #include <Preferences.h>
 #include <time.h>
 #include <sys/time.h>
@@ -19,6 +17,8 @@
 
 #include "display.h"
 #include "seg16.h"
+#include "names.h"
+#include "net.h"
 #include "webpage.h"
 #include "font.h"      // Raleway (verkleinert) fuer die Einstellungsseite, auch ohne Internet
 
@@ -34,7 +34,6 @@
 #define DEFAULT_TEXT    ""          // leer: Display zeigt WLAN-Name und Adresse an
 #define DEFAULT_AP_SSID "Textdisplay"
 #define DEFAULT_AP_PASS ""          // leer = offener Hotspot ohne Passwort
-#define HOSTNAME        "textdisplay"
 #define BUTTON_PIN      0      // BOOT-Taste
 #define MAX_TEXT_LEN    200
 #define TIMEZONE        "CET-1CEST,M3.5.0,M10.5.0/3"   // Mitteleuropaeische Zeit inkl. Sommerzeit
@@ -64,7 +63,6 @@ struct Config {
   int fade = 150;              // Lauftext: Ueberblendung je Schritt in ms (0 = aus)
   bool flip = true;            // Anzeige um 180 Grad gedreht
   bool clock = false;          // Uhrzeit statt Text anzeigen
-  String ssid, pass;           // vorhandenes WLAN (optional)
   String apSsid = DEFAULT_AP_SSID, apPass = DEFAULT_AP_PASS;
   String lang;                 // Sprache fuer Display-Meldungen und Konsole: "de", "en" oder leer (noch nicht gewaehlt = Deutsch)
 };
@@ -77,7 +75,6 @@ static Preferences prefs;
 static Display lcd;
 static Seg16Renderer seg;
 static WebServer server(80);
-static DNSServer dns;
 static uint16_t fb[LCD_W * LCD_H];
 
 static String shownText;       // bereits umgewandelter Text (nur ASCII)
@@ -90,8 +87,6 @@ static int rowGapPx = 0;       // Abstand zwischen den beiden Zeilen
 static uint32_t lastFrame = 0;
 // Herkunft der Uhrzeit: keine, per NTP aus dem Internet oder vom Handy/Browser uebernommen
 static volatile TimeSource timeSource = TIME_NONE;
-static bool restartPending = false;
-static uint32_t restartAt = 0;
 
 // ---------------------------------------------------------------- Einstellungen
 
@@ -113,8 +108,6 @@ static void loadConfig() {
   cfg.fade   = prefs.getInt("fade", cfg.fade);
   cfg.flip   = prefs.getBool("flip", cfg.flip);
   cfg.clock  = prefs.getBool("clock", cfg.clock);
-  cfg.ssid   = prefs.getString("ssid", cfg.ssid);
-  cfg.pass   = prefs.getString("pass", cfg.pass);
   cfg.apSsid = prefs.getString("apssid", cfg.apSsid);
   cfg.apPass = prefs.getString("appass", cfg.apPass);
   cfg.lang   = prefs.getString("lang", cfg.lang);
@@ -139,8 +132,6 @@ static void saveConfig() {
   prefs.putInt("fade", cfg.fade);
   prefs.putBool("flip", cfg.flip);
   prefs.putBool("clock", cfg.clock);
-  prefs.putString("ssid", cfg.ssid);
-  prefs.putString("pass", cfg.pass);
   prefs.putString("apssid", cfg.apSsid);
   prefs.putString("appass", cfg.apPass);
   prefs.putString("lang", cfg.lang);
@@ -437,7 +428,7 @@ static String networkInfo() {
   String s = String(L("WLAN ", "WIFI ")) + cfg.apSsid;
   if (cfg.apPass.length()) s += " PW " + cfg.apPass;
   s += " IP " + WiFi.softAPIP().toString();
-  if (WiFi.status() == WL_CONNECTED) s += " " + cfg.ssid + " IP " + WiFi.localIP().toString();   // verbundenes WLAN: Name und Adresse
+  if (WiFi.status() == WL_CONNECTED) s += " " + WiFi.SSID() + " " + names::host() + ".local IP " + WiFi.localIP().toString();   // verbundenes WLAN: Name und Adresse
   return s;
 }
 
@@ -517,7 +508,7 @@ static void handleGetConfig() {
   j += "\"now\":" + String((uint32_t)time(nullptr)) + ",";
   j += "\"board\":\"" BOARD_NAME "\",";
   j += "\"hasclock\":" + String(HAS_CLOCK ? "true" : "false") + ",";
-  j += "\"ssid\":\"" + jsonEscape(cfg.ssid) + "\",\"apssid\":\"" + jsonEscape(cfg.apSsid) + "\",";
+  j += "\"apssid\":\"" + jsonEscape(cfg.apSsid) + "\",";
   j += "\"apopen\":" + String(cfg.apPass.isEmpty() ? "true" : "false") + ",";
   j += "\"apip\":\"" + WiFi.softAPIP().toString() + "\",";
   j += "\"lang\":\"" + cfg.lang + "\",";
@@ -555,7 +546,6 @@ static void handlePostConfig() {
 static void resetLookToDefaults() {
   Config d;
   d.text = cfg.text; d.text2 = cfg.text2;
-  d.ssid = cfg.ssid; d.pass = cfg.pass;
   d.apSsid = cfg.apSsid; d.apPass = cfg.apPass;
   d.clock = cfg.clock;
   d.lang = cfg.lang;
@@ -593,27 +583,64 @@ static void onNtpSync(struct timeval *) {
   timeSource = TIME_NTP;
 }
 
+static uint32_t reconnectAt = 0, hotspotAt = 0;   // erst antworten, dann verbinden bzw. den Hotspot neu starten
+
+static void sendJson(const String &j) {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", j);
+}
+static void result(const char *code) { sendJson(String("{\"r\":\"") + code + "\"}"); }   // Text dazu hat die Seite
+
+static void handleStatus() {
+  const bool on = net::online();
+  String j = "{" + names::json() + ",\"online\":" + (on ? 1 : 0) + ",\"ssid\":\"" + jsonEscape(on ? WiFi.SSID() : String()) +
+             "\",\"ip\":\"" + (on ? WiFi.localIP().toString() : String()) + "\",\"rssi\":" + (on ? int(WiFi.RSSI()) : 0) + ",\"nets\":[";
+  for (int i = 0; i < net::count(); i++) j += (i ? ",\"" : "\"") + jsonEscape(net::ssid(i)) + "\"";
+  sendJson(j + "]}");
+}
+
+// Erster Aufruf startet die Suche, weitere (mit ?poll) holen das Ergebnis ab
+static void handleScan() {
+  if (!server.hasArg("poll")) net::startScan();
+  if (net::scanning()) { sendJson("{\"running\":1}"); return; }
+  String j = "{\"running\":0,\"networks\":[";
+  for (int i = 0; i < net::foundCount(); i++) {
+    const net::Found &f = net::found(i);
+    j += String(i ? "," : "") + "{\"ssid\":\"" + jsonEscape(f.ssid) + "\",\"rssi\":" + f.rssi + ",\"open\":" + (f.open ? 1 : 0) + "}";
+  }
+  sendJson(j + "]}");
+}
+
 static void handlePostWifi() {
-  String apPass = server.arg("appass");
-  bool apOpen = server.arg("apopen") == "1";
-  if (!apOpen && apPass.length() > 0 && apPass.length() < 8) {
-    server.send(400, "text/plain", "pw_short");          // Code, die Seite zeigt den Text in ihrer Sprache
-    return;
-  }
-  if (!apOpen && apPass.isEmpty() && cfg.apPass.isEmpty()) {
-    server.send(400, "text/plain", "pw_missing");
-    return;
-  }
-  cfg.ssid = server.arg("ssid");
-  if (server.arg("pass").length()) cfg.pass = server.arg("pass");
-  if (cfg.ssid.isEmpty()) cfg.pass = "";
-  if (server.arg("apssid").length()) cfg.apSsid = server.arg("apssid");
-  if (apOpen) cfg.apPass = "";
-  else if (apPass.length()) cfg.apPass = apPass;
+  String ssid = server.arg("ssid");
+  ssid.trim();
+  if (!net::validNet(ssid, server.arg("pw"))) { result("invalid"); return; }
+  if (!net::add(ssid, server.arg("pw"))) { result("full"); return; }
+  result("ok");
+  reconnectAt = (millis() + 500) | 1;
+}
+
+static void handleDeleteWifi() {
+  const String ssid = server.arg("ssid");
+  const bool current = net::online() && WiFi.SSID() == ssid;
+  if (!net::remove(ssid)) { result("notfound"); return; }
+  result("ok");
+  if (current) reconnectAt = (millis() + 500) | 1;
+}
+
+static void handlePostHotspot() {
+  String name = server.arg("apssid"), pw = server.arg("appass");
+  const bool open = server.arg("apopen") == "1";
+  name.trim();
+  if (name.length() < 1 || name.length() > 32) { result("invalid"); return; }
+  if (!open && pw.length() && (pw.length() < 8 || pw.length() > 63)) { result("pw_short"); return; }
+  if (!open && pw.isEmpty() && cfg.apPass.isEmpty()) { result("pw_missing"); return; }
+  cfg.apSsid = name;
+  if (open) cfg.apPass = "";
+  else if (pw.length()) cfg.apPass = pw;
   saveConfig();
-  server.send(200, "text/plain", "OK");
-  restartPending = true;
-  restartAt = millis() + 1500;
+  result("ok");
+  hotspotAt = (millis() + 1000) | 1;
 }
 
 // Sprache fuer Display-Meldungen und Konsole (die Einstellungsseite schickt sie beim Umschalten mit)
@@ -625,6 +652,7 @@ static void handlePostLang() {
     // nur die Sprache speichern: noch nicht gespeicherte Vorschau-Werte bleiben ungespeichert
     prefs.begin("textdisplay", false); prefs.putString("lang", cfg.lang); prefs.end();
     applyConfig(true);   // Uhr: englisch mit AM/PM, also andere Breite
+    net::setEnglish(langEn());
     Serial.println(L("Sprache: Deutsch", "Language: English"));
   }
   server.send(200, "text/plain", "OK");
@@ -637,23 +665,20 @@ static void handleNotFound() {
 }
 
 static void setupNetwork() {
-  WiFi.mode(WIFI_AP_STA);
-  WiFi.setHostname(HOSTNAME);
-  if (cfg.apPass.length() >= 8) WiFi.softAP(cfg.apSsid.c_str(), cfg.apPass.c_str());
-  else WiFi.softAP(cfg.apSsid.c_str());
-  if (cfg.ssid.length()) WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str());
+  prefs.begin("textdisplay", false);        // Netz einer früheren Version übernehmen
+  const String oldSsid = prefs.getString("ssid", ""), oldPass = prefs.getString("pass", "");
+  if (oldSsid.length()) { prefs.remove("ssid"); prefs.remove("pass"); }
+  prefs.end();
+  net::setEnglish(langEn());
+  net::begin(cfg.apSsid, cfg.apPass, oldSsid, oldPass);
 
-  // Zeitzone immer setzen; NTP nur sinnvoll, wenn ein WLAN (mit Internet) eingetragen ist.
+  // Zeitzone immer setzen; NTP wartet selbst, bis ein WLAN mit Internet da ist.
   setenv("TZ", TIMEZONE, 1);
   tzset();
-  if (HAS_CLOCK && cfg.ssid.length()) {
+  if (HAS_CLOCK) {
     sntp_set_time_sync_notification_cb(onNtpSync);
     configTzTime(TIMEZONE, NTP_SERVER1, NTP_SERVER2);
   }
-
-  dns.start(53, "*", WiFi.softAPIP());
-  MDNS.begin(HOSTNAME);
-  MDNS.addService("http", "tcp", 80);
 
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html", INDEX_HTML); });
   // Schrift liegt in der Firmware, damit die Seite auch im Hotspot ohne Internet gleich aussieht.
@@ -671,7 +696,12 @@ static void setupNetwork() {
   server.on("/Anleitung-A4.pdf", HTTP_GET, [] { sendManual(false); });
   server.on("/Anleitung-A4-EN.pdf", HTTP_GET, [] { sendManual(true); });
   server.on("/api/config", HTTP_POST, handlePostConfig);
+  server.on("/api/status", HTTP_GET, handleStatus);
+  server.on("/api/scan", HTTP_GET, handleScan);
   server.on("/api/wifi", HTTP_POST, handlePostWifi);
+  server.on("/api/wifi/delete", HTTP_POST, handleDeleteWifi);
+  server.on("/api/hotspot", HTTP_POST, handlePostHotspot);
+  server.on("/api/host", HTTP_POST, [] { result(names::set(server.arg("name")) ? "ok" : "badname"); });
   server.on("/api/defaults", HTTP_POST, handlePostDefaults);
   if (HAS_CLOCK) server.on("/api/time", HTTP_POST, handlePostTime);
   server.on("/api/lang", HTTP_POST, handlePostLang);
@@ -709,7 +739,7 @@ static void printHelp() {
     "  /clock <0|1>          show the time instead of the text\n"
     "  /time [HH:MM[:SS]]    show the time or set it by hand\n"
 #endif
-    "  /wifi <SSID> [pass]   connect to a Wi-Fi network (without SSID: disconnect)\n"
+    "  /wifi <SSID> [pass]   connect to a Wi-Fi network (without SSID: forget all networks)\n"
     "  /hotspot <SSID> [PW]  set up the own hotspot (without PW = open, else min. 8 characters)\n"
     "  /lang <de|en>         language of console and display messages (Sprache)\n"
     "  /info                 show settings and network\n"
@@ -744,7 +774,7 @@ static void printHelp() {
     "  /clock <0|1>          Uhrzeit statt Text anzeigen\n"
     "  /time [HH:MM[:SS]]    Uhrzeit anzeigen bzw. von Hand stellen\n"
 #endif
-    "  /wifi <SSID> [Passw]  mit WLAN verbinden (ohne SSID: trennen)\n"
+    "  /wifi <SSID> [Passw]  mit WLAN verbinden (ohne SSID: alle vergessen)\n"
     "  /hotspot <SSID> [PW]  eigenen Hotspot einstellen (ohne PW = offen, sonst min. 8 Zeichen)\n"
     "  /lang <de|en>         Sprache von Konsole und Display-Meldungen (language)\n"
     "  /info                 Einstellungen und Netzwerk anzeigen\n"
@@ -777,10 +807,10 @@ static void printInfo() {
                   "Speed %d characters/s, gap %d blanks, cross-fade %d ms, rotated %d\n"), cfg.speed, cfg.gap, cfg.fade, cfg.flip);
   Serial.printf(L("Hotspot: %s (Passwort: %s) -> http://%s/\n", "Hotspot: %s (password: %s) -> http://%s/\n"), cfg.apSsid.c_str(),
                 cfg.apPass.length() ? cfg.apPass.c_str() : L("(offen)", "(open)"), WiFi.softAPIP().toString().c_str());
-  if (cfg.ssid.length())
-    Serial.printf(L("WLAN: %s, %s\n", "Wi-Fi: %s, %s\n"), cfg.ssid.c_str(),
-                  WiFi.status() == WL_CONNECTED ? ("http://" + WiFi.localIP().toString() + L("/ bzw. http://", "/ or http://") + HOSTNAME ".local/").c_str()
-                                                : L("nicht verbunden", "not connected"));
+  for (int i = 0; i < net::count(); i++) Serial.printf(L("Gespeichertes WLAN: %s\n", "Saved Wi-Fi: %s\n"), net::ssid(i).c_str());
+  if (net::online())
+    Serial.printf(L("WLAN: %s, http://%s/ bzw. http://%s.local/\n", "Wi-Fi: %s, http://%s/ or http://%s.local/\n"),
+                  WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), names::host().c_str());
   Serial.printf(L("Sprache: %s (/lang de|en)\n", "Language: %s (/lang de|en)\n"), langEn() ? "English" : "Deutsch");
 }
 
@@ -860,30 +890,33 @@ static void handleCommand(String line) {
     int s2 = arg.indexOf(' ');
     String ssid = s2 < 0 ? arg : arg.substring(0, s2);
     String pw = s2 < 0 ? "" : arg.substring(s2 + 1);
-    if (cmd == "wifi") { cfg.ssid = ssid; cfg.pass = pw; }
-    else {
-      if (pw.length() && pw.length() < 8) {
-        Serial.println(L("Fehler: /hotspot <SSID> [Passwort mit min. 8 Zeichen]", "Error: /hotspot <SSID> [password with min. 8 characters]"));
-        return;
-      }
-      cfg.apSsid = ssid; cfg.apPass = pw;
+    if (cmd == "wifi") {
+      if (!net::validNet(ssid, pw)) Serial.println(L("Fehler: /wifi <SSID> [Passwort mit 8 bis 63 Zeichen]", "Error: /wifi <SSID> [password with 8 to 63 characters]"));
+      else if (!net::add(ssid, pw)) Serial.println(L("Schon 8 Netze gespeichert, /wifi allein loescht alle", "8 networks saved already, /wifi alone deletes them all"));
+      else net::reconnect();
+      return;
     }
+    if (pw.length() && (pw.length() < 8 || pw.length() > 63)) {
+      Serial.println(L("Fehler: /hotspot <SSID> [Passwort mit min. 8 Zeichen]", "Error: /hotspot <SSID> [password with min. 8 characters]"));
+      return;
+    }
+    cfg.apSsid = ssid; cfg.apPass = pw;
     saveConfig();
-    Serial.println(L("Gespeichert, starte neu ...", "Saved, restarting ..."));
-    delay(300);
-    ESP.restart();
+    net::setHotspot(cfg.apSsid, cfg.apPass);
+    Serial.println("OK");
+    return;
   }
-  else if (cmd == "wifi" && none) {          // "/wifi" allein: WLAN trennen
-    cfg.ssid = ""; cfg.pass = "";
-    saveConfig();
-    Serial.println(L("WLAN entfernt, starte neu ...", "Wi-Fi removed, restarting ..."));
-    delay(300);
-    ESP.restart();
+  else if (cmd == "wifi" && none) {          // "/wifi" allein: alle WLANs vergessen
+    net::clear();
+    net::reconnect();
+    Serial.println(L("WLANs entfernt", "Wi-Fi networks removed"));
+    return;
   }
   else if (cmd == "lang" && (arg == "de" || arg == "en")) {
     cfg.lang = arg;
     saveConfig();
     applyConfig(true);
+    net::setEnglish(langEn());
     Serial.println(L("Sprache: Deutsch", "Language: English"));
     return;
   }
@@ -891,6 +924,8 @@ static void handleCommand(String line) {
   else if (cmd == "defaults" && none) { resetLookToDefaults(); return; }
   else if (cmd == "reset" && none) {
     prefs.begin("textdisplay", false); prefs.clear(); prefs.end();
+    net::clear();
+    names::erase();
     Serial.println(L("Werkseinstellungen geladen, starte neu ...", "Factory settings loaded, restarting ..."));
     delay(300);
     ESP.restart();
@@ -952,7 +987,7 @@ static void onDoubleClick() {
 static void onLongPress() {
   cfg.apPass = "";
   saveConfig();
-  WiFi.softAP(cfg.apSsid.c_str());        // Hotspot sofort ohne Passwort neu starten
+  net::setHotspot(cfg.apSsid, "");        // Hotspot sofort ohne Passwort neu starten
   showOverlay(String(L("WLAN-Passwort zurueckgesetzt - Hotspot ", "Wi-Fi password reset - hotspot ")) + cfg.apSsid + L(" ohne Passwort", " without password"), 20000);
   Serial.println(L("Taste: WLAN-Passwort zurueckgesetzt, Hotspot ist offen", "Button: Wi-Fi password reset, hotspot is open"));
 }
@@ -1017,13 +1052,14 @@ void setup() {
 }
 
 void loop() {
-  dns.processNextRequest();
+  net::loop(millis());
   server.handleClient();
+  if (reconnectAt && int32_t(millis() - reconnectAt) >= 0) { reconnectAt = 0; net::reconnect(); }
+  if (hotspotAt && int32_t(millis() - hotspotAt) >= 0) { hotspotAt = 0; net::setHotspot(cfg.apSsid, cfg.apPass); }
   pollSerial();
 
   pollButton();
 
-  if (restartPending && millis() > restartAt) ESP.restart();
 
   uint32_t now = millis();
   if (now - lastFrame >= 20) {             // ca. 50 Bilder pro Sekunde
