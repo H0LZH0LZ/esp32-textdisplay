@@ -284,9 +284,18 @@ public:
       for (int i = 0; i <= 16; i++) lutMix_[lv][i] = blend565(bg, c, i);
     }
     bg_ = blend565(bg, bg, 0);
+    if (mode_ == SEG_VFD) {               // VFD wie bei der Retro-Uhr: Segmente leuchten weisslich im Kern
+      uint32_t core = mix888(on, 0xFFFFFF, 9);
+      for (int lv = 0; lv <= 16; lv++) {
+        uint32_t c = mix888(off, core, lv);
+        for (int i = 0; i <= 16; i++) lutMix_[lv][i] = blend565(bg, c, i);
+      }
+    }
     // VFD: Leuchthof in der Leuchtfarbe, hoechstens gut die Haelfte (lv = Helligkeit des Segments, w = Abstand)
     for (int lv = 0; lv <= 16; lv++)
       for (int w = 0; w <= 16; w++) lutHalo_[lv][w] = blend565(bg, on, lv * w * 9 / 16 / 16);
+    // VFD: Heizdraht auf dem Hintergrund, warm und halb durchsichtig
+    wireBg_[0] = blend565(bg, 0x5C3E32, 7); wireBg_[1] = blend565(bg, 0x5C3E32, 4);
     // LCD: Schatten = Hintergrund um gut ein Viertel dunkler
     uint32_t sh = mix888(bg, 0, 5);
     for (int lv = 0; lv <= 16; lv++)
@@ -344,18 +353,20 @@ public:
     }
   }
 
-  // VFD: feines Steuergitter (dunkle Rauten) ueber allem, was leuchtet, und waagerechte Heizdraehte.
-  // Abstaende wachsen mit der Zeichengroesse. Nur Punkte, die nicht Hintergrund sind, werden dunkler.
+  // VFD wie bei der Retro-Uhr: feines Steuergitter (Rauten, alle 4 Pixel) ueber allem, was leuchtet,
+  // und fuenf waagerechte Heizdraehte ueber die ganze Flaeche, die das Licht etwas abschatten.
+  // Auf grossen Anzeigen ist ein Draht zwei Pixel breit.
   void vfdFinish(uint16_t *fb, int fbW, int fbH) const {
-    int p = max(4, (int)lroundf(cellH / 12.0f));           // Maschenweite
-    int wire = max(8, (int)lroundf(cellH / 2.6f));         // Abstand der Heizdraehte
+    int wire = max(12, fbH / 5), wide = wire >= 24;
     for (int y = 0; y < fbH; y++) {
       uint16_t *d = fb + y * fbW;
-      bool w = (y % wire) == wire / 2;
+      int wy = (y + wire / 2) % wire;                          // 0 (und bei breiten Draehten wire-1): Draht
+      int w = wy == 0 ? (wide ? 1 : 0) : (wide && wy == wire - 1) ? 1 : -1;
       for (int x = 0; x < fbW; x++) {
-        if (d[x] == bg_) continue;
-        if (w) d[x] = dim565(d[x], 9);
-        else if ((x + y) % p == 0 || (x - y + 4096 * p) % p == 0) d[x] = dim565(d[x], 13);
+        if (d[x] == bg_) { if (w >= 0) d[x] = wireBg_[w]; continue; }
+        int g = ((x + y) % 4 == 0) + ((x - y + 4096) % 4 == 0);
+        if (g) d[x] = dim565(d[x], g == 2 ? 13 : 15);
+        if (w >= 0) d[x] = dim565(d[x], w ? 13 : 11);
       }
     }
   }
@@ -367,16 +378,18 @@ private:
   SegGeometry geo_;
   uint16_t *map_ = nullptr;
   uint16_t *halo_ = nullptr;                // VFD: je Punkt ausserhalb der Segmente naechstes Segment + Staerke
-  uint16_t lutMix_[17][17], lutHalo_[17][17], lutShadow_[17][17], bg_ = 0;
+  uint16_t lutMix_[17][17], lutHalo_[17][17], lutShadow_[17][17], bg_ = 0, wireBg_[2] = {0, 0};
   SegMode mode_ = SEG_LED;
   int shadowX_ = 1, shadowY_ = 1;
 
-  // Leuchthof: fuer jeden freien Punkt das naechste Segment im Umkreis r und eine Staerke,
-  // die nach aussen weich abfaellt
+  // Leuchthof: fuer jeden freien Punkt das naechste Segment im Umkreis r und eine Staerke.
+  // Verlauf wie bei der Retro-Uhr: heller naher Schein und schwacher weiter Schein, beide
+  // exponentiell, Laengen mit der Zeichenhoehe skaliert (dort 94 Pixel).
   void buildHalo() {
     halo_ = (uint16_t *)calloc(cellW * cellH, sizeof(uint16_t));
     if (!halo_) return;
-    int r = max(2, (int)lroundf(geo_.t * 1.2f));
+    float k = geo_.h / 94.0f, nearL = max(0.8f, 3.2f * k), farL = max(2.0f, 11.0f * k);
+    int r = max(2, (int)lroundf(geo_.t * 1.2f));               // aussen weich auf 0, sonst saehe man Kaesten
     for (int y = 0; y < cellH; y++)
       for (int x = 0; x < cellW; x++) {
         if (map_[y * cellW + x]) continue;
@@ -392,8 +405,10 @@ private:
           }
         }
         if (!seg) continue;
-        float f = 1.0f - sqrtf((float)best) / (r + 1);
-        int w = (int)(f * f * 16 + 0.5f);
+        float d = sqrtf((float)best) - 0.5f;
+        float e = 1.0f - (d + 0.5f) / (r + 1);
+        float g = (92 * expf(-d / nearL) + 44 * expf(-d / farL)) * e * e;   // 0..136 von 255
+        int w = (int)(g * 16 / 136 + 0.5f);
         if (w > 0) halo_[y * cellW + x] = (uint16_t)((seg << 5) | w);
       }
   }

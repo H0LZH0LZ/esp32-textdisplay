@@ -102,7 +102,8 @@
     // VFD: Leuchthof wie buildHalo() in seg16.h
     buildHalo() {
       const W = this.cellW, H = this.cellH, map = this.map, halo = new Uint16Array(W * H);
-      const r = Math.max(2, Math.round(f32(this.geo.t * f32(1.2))));
+      const g0 = this.geo, k = f32(g0.h / 94), nearL = Math.max(0.8, f32(3.2 * k)), farL = Math.max(2, f32(11 * k));
+      const r = Math.max(2, Math.round(f32(g0.t * f32(1.2))));
       for (let y = 0; y < H; y++)
         for (let x = 0; x < W; x++) {
           if (map[y * W + x]) continue;
@@ -118,7 +119,8 @@
             }
           }
           if (!seg) continue;
-          const fq = f32(1 - f32(Math.sqrt(best)) / (r + 1)), w = Math.trunc(f32(fq * fq * 16) + 0.5);
+          const d = f32(Math.sqrt(best)) - 0.5, e = 1 - (d + 0.5) / (r + 1), g = (92 * Math.exp(-d / nearL) + 44 * Math.exp(-d / farL)) * e * e;
+          const w = Math.trunc(f32(g * 16 / 136) + 0.5);
           if (w > 0) halo[y * W + x] = (seg << 5) | w;
         }
       return halo;
@@ -131,6 +133,11 @@
         this.lut.push(row);
       }
       this.bg = blend565(bg, bg, 0);
+      if (this.mode === SEG_VFD) {            // VFD: Segmente leuchten weisslich im Kern
+        const core = mix888(on, 0xFFFFFF, 9);
+        for (let lv = 0; lv <= 16; lv++) { const c = mix888(off, core, lv); for (let i = 0; i <= 16; i++) this.lut[lv][i] = blend565(bg, c, i); }
+      }
+      this.wireBg = [blend565(bg, 0x5C3E32, 7), blend565(bg, 0x5C3E32, 4)];
       this.lutHalo = []; this.lutShadow = [];
       const sh = mix888(bg, 0, 5);
       for (let lv = 0; lv <= 16; lv++) {
@@ -175,14 +182,17 @@
     }
     // VFD: Gitter und Heizdrähte wie vfdFinish() in seg16.h
     vfdFinish(fb, fbW, fbH) {
-      const p = Math.max(4, Math.round(f32(this.cellH / 12))), wire = Math.max(8, Math.round(f32(this.cellH / f32(2.6))));
+      const wire = Math.max(12, Math.trunc(fbH / 5)), wide = wire >= 24;
       for (let y = 0; y < fbH; y++) {
-        const w = (y % wire) === Math.trunc(wire / 2), o = y * fbW;
+        const wy = (y + Math.trunc(wire / 2)) % wire, o = y * fbW;
+        const w = wy === 0 ? (wide ? 1 : 0) : (wide && wy === wire - 1) ? 1 : -1;
         for (let x = 0; x < fbW; x++) {
-          const c = fb[o + x];
-          if (c === this.bg) continue;
-          if (w) fb[o + x] = dim565(c, 9);
-          else if ((x + y) % p === 0 || (x - y + 4096 * p) % p === 0) fb[o + x] = dim565(c, 13);
+          let c = fb[o + x];
+          if (c === this.bg) { if (w >= 0) fb[o + x] = this.wireBg[w]; continue; }
+          const g = ((x + y) % 4 === 0 ? 1 : 0) + ((x - y + 4096) % 4 === 0 ? 1 : 0);
+          if (g) c = dim565(c, g === 2 ? 13 : 15);
+          if (w >= 0) c = dim565(c, w ? 13 : 11);
+          fb[o + x] = c;
         }
       }
     }
@@ -255,7 +265,8 @@
 
   // ------------------------------------------------------------ Punktmatrix (styles.h)
   class Matrix {
-    constructor() { this.pitch = 4; this.gx = 0; this.gy = 0; this.ox = 0; this.oy = 0; this.dots = null; this.sprite = []; this.lut = []; this.bg = 0; this.rows = 1; }
+    constructor() { this.pitch = 4; this.gx = 0; this.gy = 0; this.ox = 0; this.oy = 0; this.dots = null; this.cnt = null; this.on = 0xFFA61A; this.off = 0x202020; this.bgc = 0; this.bg = 0; this.rows = 1; this.spOn = []; this.spOff = []; }
+    // Punktform wie bei der Retro-Uhr: 5x5-Leuchtpunkt mit hellem Kern (styles.h)
     build(fbW, fbH, chars, rows, dot) {
       const cols = chars * 6 - 1, lines = rows > 1 ? 16 : 7;
       this.pitch = Math.max(2, Math.min(Math.trunc((fbW - 2) / cols), Math.trunc((fbH - 4) / lines)));
@@ -264,31 +275,40 @@
       this.ox = Math.trunc((fbW - this.gx * P) / 2); this.oy = Math.trunc((fbH - this.gy * P) / 2);
       this.rows = rows;
       this.dots = new Uint8Array(this.gx * this.gy);
-      const r = f32(P * dot / f32(200)), c = f32(P / 2);
-      this.sprite = [];
-      for (let y = 0; y < 16; y++) {
-        const row = new Uint8Array(16);
-        for (let x = 0; x < 16; x++) {
-          if (y >= P || x >= P) continue;
-          let n = 0;
+      const SHAPE = [[0, 1, 1, 1, 0], [1, 3, 4, 3, 1], [1, 4, 5, 4, 1], [1, 3, 4, 3, 1], [0, 1, 1, 1, 0]];
+      const sz = f32(P * Math.max(30, Math.min(100, dot)) / f32(100)), o = f32((P - sz) / 2);
+      this.cnt = new Uint8Array(16 * 16 * 6);
+      for (let y = 0; y < P && y < 16; y++)
+        for (let x = 0; x < P && x < 16; x++)
           for (let sy = 0; sy < 4; sy++)
             for (let sx = 0; sx < 4; sx++) {
-              const dx = f32(f32(x + f32((sx + 0.5) / 4)) - c), dy = f32(f32(y + f32((sy + 0.5) / 4)) - c);
-              if (f32(f32(dx * dx) + f32(dy * dy)) <= f32(r * r)) n++;
+              const u = f32(f32(f32(x + f32((sx + 0.5) / 4)) - o) / sz), v = f32(f32(f32(y + f32((sy + 0.5) / 4)) - o) / sz);
+              const l = u >= 0 && u < 1 && v >= 0 && v < 1 ? SHAPE[Math.trunc(v * 5)][Math.trunc(u * 5)] : 2;
+              this.cnt[(y * 16 + x) * 6 + l]++;
             }
-          row[x] = n;
-        }
-        this.sprite.push(row);
-      }
+      this.makeSprites();
     }
-    setColors(on, off, bg) {
-      this.lut = [];
-      for (let lv = 0; lv <= 16; lv++) {
-        const c = mix888(off, on, lv), row = new Uint16Array(17);
-        for (let i = 0; i <= 16; i++) row[i] = blend565(bg, c, i);
-        this.lut.push(row);
+    setColors(on, off, bg) { this.on = on; this.off = off; this.bgc = bg; this.bg = blend565(bg, bg, 0); this.makeSprites(); }
+    makeSprites() {
+      if (!this.cnt) return;
+      const LIT = [2, 6, 0, 15, 16, 16], DIM = [1, 3, 0, 10, 13, 16], onC = [], offC = [];
+      for (let i = 0; i < 6; i++) { onC.push(mix888(this.bgc, this.on, LIT[i])); offC.push(mix888(this.bgc, this.off, DIM[i])); }
+      onC[5] = mix888(this.on, 0xFFFFFF, 5); onC[2] = offC[2] = this.bgc;
+      this.spOn = []; this.spOff = [];
+      for (let y = 0; y < 16; y++) {
+        const ra = new Uint16Array(16), rb = new Uint16Array(16);
+        for (let x = 0; x < 16; x++) {
+          const a = [0, 0, 0], b = [0, 0, 0];
+          for (let l = 0; l < 6; l++) {
+            const n = this.cnt[(y * 16 + x) * 6 + l];
+            for (let k = 0; k < 3; k++) { const sh = 16 - k * 8; a[k] += n * ((onC[l] >> sh) & 255); b[k] += n * ((offC[l] >> sh) & 255); }
+          }
+          const ca = (Math.trunc(a[0] / 16) << 16) | (Math.trunc(a[1] / 16) << 8) | Math.trunc(a[2] / 16);
+          const cb = (Math.trunc(b[0] / 16) << 16) | (Math.trunc(b[1] / 16) << 8) | Math.trunc(b[2] / 16);
+          ra[x] = blend565(ca, ca, 0); rb[x] = blend565(cb, cb, 0);
+        }
+        this.spOn.push(ra); this.spOff.push(rb);
       }
-      this.bg = blend565(bg, bg, 0);
     }
     rowTop(r) { return this.rows > 1 ? Math.trunc((this.gy - 16) / 2) + r * 9 : Math.trunc((this.gy - 7) / 2); }
     centerCol(n) { return Math.trunc((this.gx - (n * 6 - 1)) / 2); }
@@ -313,10 +333,10 @@
       const p = Math.min(this.pitch, 16);
       for (let j = 0; j < this.gy; j++)
         for (let i = 0; i < this.gx; i++) {
-          const lut = this.lut[this.dots[j * this.gx + i]], x0 = this.ox + i * this.pitch, y0 = this.oy + j * this.pitch;
+          const S = this.dots[j * this.gx + i] ? this.spOn : this.spOff, x0 = this.ox + i * this.pitch, y0 = this.oy + j * this.pitch;
           for (let y = 0; y < p && y0 + y < fbH; y++) {
-            const d = (y0 + y) * fbW + x0, sp = this.sprite[y];
-            for (let x = 0; x < p && x0 + x < fbW; x++) { const cov = sp[x]; if (cov) fb[d + x] = lut[cov]; }
+            const d = (y0 + y) * fbW + x0, sp = S[y];
+            for (let x = 0; x < p && x0 + x < fbW; x++) fb[d + x] = sp[x];
           }
         }
     }
@@ -482,7 +502,7 @@
   function applyConfig(geometryChanged) {
     clampConfig();
     if (geometryChanged) {
-      if (cfg.style === ST_MATRIX) mat.build(LCD_W, LCD_H, cfg.chars, cfg.rows, 55 + cfg.thick * 2);
+      if (cfg.style === ST_MATRIX) mat.build(LCD_W, LCD_H, cfg.chars, cfg.rows, Math.min(100, 55 + cfg.thick * 5));
       else if (cfg.style === ST_FLAP) {
         let h = LCD_H - 8;
         const spFor = h => Math.max(2, Math.round(f32(h * f32(0.06))));

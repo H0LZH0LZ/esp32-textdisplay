@@ -290,8 +290,8 @@ function hex(n){return '#'+n.toString(16).padStart(6,'0')}
 function upd(){ranges.forEach(k=>document.getElementById('v_'+k).textContent=f[k].value)}
 // Stil: Bezeichnungen und passende Regler; beim Wechsel typische Farben des Vorbilds vorschlagen
 // wie STYLE_PRESET in der Firmware
-const STY={led:{on:'#ff3010',bg:'#000000',ghost:6},vfd:{on:'#3ce6c8',bg:'#020807',ghost:8},lcd:{on:'#1e2620',bg:'#b4bca8',ghost:7},
- matrix:{on:'#ff9a1a',bg:'#0a0604',ghost:10},flap:{on:'#f2f2ee',bg:'#0e1014',ghost:14}};
+const STY={led:{on:'#ff3010',bg:'#000000',ghost:6},vfd:{on:'#28e2c4',bg:'#050809',ghost:9},lcd:{on:'#1e2620',bg:'#b4bca8',ghost:7},
+ matrix:{on:'#ffa61a',bg:'#060606',ghost:10},flap:{on:'#f2f2ee',bg:'#0e1014',ghost:14}};
 function styleVis(){const st=f.style.value||'led',m=st==='matrix',k=st==='flap',seg=!m&&!k,lcdS=st==='lcd',show=(id,on)=>{$(id).style.display=on?'':'none'};
  const L=(id,de,en)=>{$(id).textContent=T(de,en)};
  L('l_flap','Klappen','Flaps');

@@ -15,9 +15,10 @@ public:
   int gx = 0, gy = 0;         // Punkte waagerecht und senkrecht
   int ox = 0, oy = 0;         // linke obere Ecke des Rasters
 
-  ~MatrixRenderer() { free(dots_); }
+  ~MatrixRenderer() { free(dots_); free(cnt_); free(spOn_); }
 
-  // Punktgroesse dot in % des Abstands; Raster so gross, dass chars Zeichen und rows Zeilen passen
+  // Punktgroesse dot in % des Abstands; Raster so gross, dass chars Zeichen und rows Zeilen passen.
+  // Form der Punkte wie bei der Retro-Uhr: 5x5-Leuchtpunkt mit hellem Kern, auf die Pixel verkleinert.
   bool build(int fbW, int fbH, int chars, int rows, int dot) {
     int cols = chars * 6 - 1, lines = rows > 1 ? 16 : 7;
     pitch = max(2, min((fbW - 2) / cols, (fbH - 4) / lines));
@@ -26,27 +27,29 @@ public:
     rows_ = rows;
     free(dots_);
     dots_ = (uint8_t *)calloc(gx * gy, 1);
-    // ein Punkt mit weichem Rand, 4x4 Abtastungen je Pixel
-    float r = pitch * dot / 200.0f, c = pitch / 2.0f;
-    for (int y = 0; y < pitch && y < 16; y++)
-      for (int x = 0; x < pitch && x < 16; x++) {
-        int n = 0;
+    static const uint8_t SHAPE[5][5] = {{0, 1, 1, 1, 0}, {1, 3, 4, 3, 1}, {1, 4, 5, 4, 1}, {1, 3, 4, 3, 1}, {0, 1, 1, 1, 0}};
+    float sz = pitch * constrain(dot, 30, 100) / 100.0f, o = (pitch - sz) / 2;
+    p_ = min(pitch, 16);
+    free(cnt_); free(spOn_);
+    cnt_ = (uint8_t (*)[6])calloc(p_ * p_, 6);
+    spOn_ = (uint16_t *)malloc(p_ * p_ * 2 * sizeof(uint16_t));       // dahinter die Punkte im Aus
+    if (!cnt_ || !spOn_) return false;
+    for (int y = 0; y < p_; y++)
+      for (int x = 0; x < p_; x++)
         for (int sy = 0; sy < 4; sy++)
           for (int sx = 0; sx < 4; sx++) {
-            float dx = x + (sx + 0.5f) / 4 - c, dy = y + (sy + 0.5f) / 4 - c;
-            if (dx * dx + dy * dy <= r * r) n++;
+            float u = (x + (sx + 0.5f) / 4 - o) / sz, v = (y + (sy + 0.5f) / 4 - o) / sz;
+            if (u >= 0 && u < 1 && v >= 0 && v < 1) cnt_[y * p_ + x][SHAPE[(int)(v * 5)][(int)(u * 5)]]++;
+            else cnt_[y * p_ + x][2]++;                      // Stufe 2: Hintergrund
           }
-        sprite_[y][x] = (uint8_t)n;
-      }
+    makeSprites();
     return dots_ != nullptr;
   }
 
   void setColors(uint32_t on, uint32_t off, uint32_t bg) {
-    for (int lv = 0; lv <= 16; lv++) {
-      uint32_t c = mix888(off, on, lv);
-      for (int i = 0; i <= 16; i++) lut_[lv][i] = blend565(bg, c, i);
-    }
+    on_ = on; off_ = off; bgc_ = bg;
     bg_ = blend565(bg, bg, 0);
+    makeSprites();
   }
   uint16_t background() const { return bg_; }
 
@@ -75,27 +78,50 @@ public:
 
   // Alle Punkte zeichnen (Hintergrund muss schon gefuellt sein)
   void paint(uint16_t *fb, int fbW, int fbH) const {
-    if (!dots_) return;
-    int p = min(pitch, 16);
+    if (!dots_ || !spOn_) return;
+    int p = p_;
     for (int j = 0; j < gy; j++)
       for (int i = 0; i < gx; i++) {
-        const uint16_t *lut = lut_[dots_[j * gx + i]];
+        const uint16_t *sp = spOn_ + (dots_[j * gx + i] ? 0 : p * p);
         int x0 = ox + i * pitch, y0 = oy + j * pitch;
         for (int y = 0; y < p && y0 + y < fbH; y++) {
           uint16_t *d = fb + (y0 + y) * fbW + x0;
-          for (int x = 0; x < p && x0 + x < fbW; x++) {
-            uint8_t cov = sprite_[y][x];
-            if (cov) d[x] = lut[cov];
-          }
+          for (int x = 0; x < p && x0 + x < fbW; x++) d[x] = sp[y * p + x];
         }
       }
   }
 
 private:
   uint8_t *dots_ = nullptr;
-  uint8_t sprite_[16][16] = {};
-  uint16_t lut_[17][17], bg_ = 0;
+  uint8_t (*cnt_)[6] = nullptr;             // je Pixel: Abtastungen je Helligkeitsstufe der Punktform
+  uint16_t *spOn_ = nullptr, bg_ = 0;        // Punkt an, dahinter Punkt aus (je p_ x p_ Pixel)
+  int p_ = 0;
+  uint32_t on_ = 0xFFA61A, off_ = 0x202020, bgc_ = 0;
   int rows_ = 1;
+
+  // Farben der Stufen wie bei der Retro-Uhr: an vom Rand zur Mitte heller, Kern weisslich;
+  // aus nur ein schwacher Schimmer (off = Farbe in der Mitte des ausgeschalteten Punkts)
+  void makeSprites() {
+    static const uint8_t LIT[6] = {2, 6, 0, 15, 16, 16}, DIM[6] = {1, 3, 0, 10, 13, 16};   // in 16teln
+    uint32_t onC[6], offC[6];
+    for (int i = 0; i < 6; i++) { onC[i] = mix888(bgc_, on_, LIT[i]); offC[i] = mix888(bgc_, off_, DIM[i]); }
+    onC[5] = mix888(on_, 0xFFFFFF, 5);
+    onC[2] = offC[2] = bgc_;
+    if (!cnt_ || !spOn_) return;
+    for (int i = 0; i < p_ * p_; i++) {
+        int a[3] = {0, 0, 0}, b[3] = {0, 0, 0};
+        for (int l = 0; l < 6; l++) {
+          int n = cnt_[i][l];
+          for (int k = 0; k < 3; k++) {
+            int sh = 16 - k * 8;
+            a[k] += n * (onC[l] >> sh & 255); b[k] += n * (offC[l] >> sh & 255);
+          }
+        }
+        uint32_t ca = (uint32_t)(a[0] / 16) << 16 | (a[1] / 16) << 8 | (a[2] / 16);
+        uint32_t cb = (uint32_t)(b[0] / 16) << 16 | (b[1] / 16) << 8 | (b[2] / 16);
+        spOn_[i] = blend565(ca, ca, 0); spOn_[p_ * p_ + i] = blend565(cb, cb, 0);
+    }
+  }
 };
 
 // ---------------------------------------------------------------- Klappanzeige

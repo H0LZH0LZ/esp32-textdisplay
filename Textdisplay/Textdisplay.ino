@@ -210,7 +210,7 @@ static void applyConfig(bool geometryChanged) {
   clampConfig();
   if (geometryChanged) {
     if (cfg.style == ST_MATRIX) {
-      mat.build(LCD_W, LCD_H, cfg.chars, cfg.rows, 55 + cfg.thick * 2);   // Strichstaerke = Punktgroesse
+      mat.build(LCD_W, LCD_H, cfg.chars, cfg.rows, min(100, 55 + cfg.thick * 5));   // Strichstaerke = Punktgroesse
     } else if (cfg.style == ST_FLAP) {
       // groesste Klappe, bei der alle Zeichen und Zeilen passen
       int h = LCD_H - 8;
@@ -859,7 +859,7 @@ static void pollSerial() {
 static const uint8_t STYLE_ORDER[ST_COUNT] = {ST_FLAP, ST_VFD, ST_LED, ST_LCD, ST_MATRIX};
 struct StylePreset { uint32_t on, bg; int ghost; };
 static const StylePreset STYLE_PRESET[ST_COUNT] = {    // Index wie ST_...
-  {0xFF3010, 0x000000, 6}, {0x3CE6C8, 0x020807, 8}, {0x1E2620, 0xB4BCA8, 7}, {0xFF9A1A, 0x0A0604, 10}, {0xF2F2EE, 0x0E1014, 14}};
+  {0xFF3010, 0x000000, 6}, {0x28E2C4, 0x050809, 9}, {0x1E2620, 0xB4BCA8, 7}, {0xFFA61A, 0x060606, 10}, {0xF2F2EE, 0x0E1014, 14}};
 
 static void onSingleClick() {
   int i = 0;
