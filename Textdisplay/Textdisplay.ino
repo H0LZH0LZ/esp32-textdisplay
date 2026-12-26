@@ -22,6 +22,15 @@
 #include "webpage.h"
 #include "font.h"      // Raleway (verkleinert) fuer die Einstellungsseite, auch ohne Internet
 
+#define FIRMWARE_VERSION "1.0.0"
+// Grundversion, die letzte Stelle zählt der Bau selbst hoch: tools/version.py
+#ifdef BUILD_VERSION
+#define VERSION_TEXT_(x) #x
+#define VERSION_TEXT(x) VERSION_TEXT_(x)
+#undef FIRMWARE_VERSION
+#define FIRMWARE_VERSION VERSION_TEXT(BUILD_VERSION)
+#endif
+
 #define DEFAULT_TEXT    ""          // leer: Display zeigt WLAN-Name und Adresse an
 #define DEFAULT_AP_SSID "Textdisplay"
 #define DEFAULT_AP_PASS ""          // leer = offener Hotspot ohne Passwort
@@ -737,6 +746,7 @@ static void printTime() {
 }
 
 static void printInfo() {
+  Serial.println(F("Textdisplay " FIRMWARE_VERSION));
   Serial.printf("Board: %s\n", BOARD_NAME);
   Serial.printf(L("Anzeige: %s, Text: %s\n", "Shows: %s, text: %s\n"), cfg.clock ? L("Uhrzeit", "time") : "Text", cfg.text.c_str());
   if (cfg.rows > 1) Serial.printf(L("Text Zeile 2: %s\n", "Text row 2: %s\n"), cfg.text2.c_str());

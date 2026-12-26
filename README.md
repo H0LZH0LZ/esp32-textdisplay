@@ -176,6 +176,10 @@ Angezeigt werden Buchstaben, Ziffern, Leerzeichen und
 - `docs/anleitung-a4/fonts/`: Schrift Raleway für die Anleitung (SIL Open Font License, siehe `OFL.txt`)
 - `.github/workflows/firmware.yml`: automatischer Build und Release
 
+### Version
+
+Die letzte Stelle zählt von selbst: Jeder Commit mit einer Änderung an Code oder Webseite erhöht sie um eins, reine Text- und Doku-Änderungen nicht. Für einen größeren Schritt setzt man die Grundversion `FIRMWARE_VERSION` in `Textdisplay/Textdisplay.ino` von Hand, zum Beispiel auf `1.3.0`. `python3 tools/version.py` zeigt die aktuelle Nummer.
+
 ## Herkunft und Lizenzen
 
 MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Darin enthalten oder verwendet:

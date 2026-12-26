@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # ganze Historie, daraus entsteht die Version (tools/version.py)
 
       - uses: actions/setup-python@v5
         with:
@@ -41,12 +43,13 @@ jobs:
 
       - name: Dateien zusammenstellen
         run: |
-          VERSION="$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
+          VERSION="$(python3 tools/version.py)"
           mkdir -p dist site
           cp .pio/build/esp32s2-lcd/textdisplay.bin dist/
           cp .pio/build/t-display-s3/textdisplay.bin dist/textdisplay-t-display-s3.bin
           zip -r dist/Textdisplay-Arduino.zip Textdisplay
-          cp web/index.html web/display.png web/font.woff2 web/font-OFL.txt site/
+          sed "s/__VERSION__/$VERSION/" web/index.html > site/index.html
+          cp web/display.png web/font.woff2 web/font-OFL.txt site/
           cp -r web/ewt site/
           python3 tools/gen_demo.py site/demo/index.html
           cp dist/textdisplay.bin dist/textdisplay-t-display-s3.bin site/

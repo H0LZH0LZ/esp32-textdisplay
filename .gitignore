@@ -1,3 +1,4 @@
 .pio/
 .vscode/
 preview/*.bin
+__pycache__/
