@@ -9,6 +9,7 @@ Text oder Uhrzeit als 16-Segment-Anzeige auf kleinen ESP32-Boards. Aufbau, Bedie
 
 ## Projektseite (gilt für alle ESP-Projekte)
 - **Links & Dokumente** in fester Reihenfolge: Demo, GitHub, Schnellstart (PDF), „Installieren“ (Im Browser, Arduino IDE, PlatformIO), „Vorbilder und Quellen“. Die Demo steht nur dort als Kachel, kein eigener Knopf.
+- **Querformat ist Standard** (Wunsch des Nutzers): Grundeinstellung, Demo, Bilder und Anleitungen zeigen das Display quer, USB-Buchse rechts, KEY oben, BOOT unten.
 - **Drei Lademöglichkeiten** immer anbieten, in README und Projektseite: im Browser, Arduino IDE, PlatformIO.
 
 ## Version (gilt für alle ESP-Projekte)

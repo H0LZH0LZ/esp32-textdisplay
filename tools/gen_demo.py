@@ -132,6 +132,9 @@ def demo_page(data_js, demo_js):
     return page
 
 
+LANG_JS = """<script>/* ?lang=de oder ?lang=en in der Adresse geht vor */try{const l=new URLSearchParams(location.search).get('lang');if(l==='de'||l==='en')localStorage.setItem('textdisplay.lang',l)}catch(e){}</script>"""
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'site', 'demo', 'index.html')
     ino = read(FW, 'Textdisplay.ino')
@@ -147,7 +150,7 @@ def main():
     html = demo_page(js_data, read(DEMO, 'demo.js').replace('</script', '<\\/script'))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
-        f.write(html)
+        f.write(html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1))
     print('%s: %d Byte' % (os.path.relpath(out, ROOT), len(html.encode('utf-8'))))
     # Anleitung (PDF): die Einstellungsseite verlinkt sie relativ, wie auf dem Gerät
     for fn in ('Anleitung-A4.pdf', 'Anleitung-A4-EN.pdf'):
