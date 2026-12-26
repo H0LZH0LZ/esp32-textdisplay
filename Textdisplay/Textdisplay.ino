@@ -189,6 +189,7 @@ static void clampConfig() {
   cfg.fade   = constrain(cfg.fade, 0, 500);
   cfg.ghost  = constrain(cfg.ghost, 0, 30);
   cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
+  if (!HAS_CLOCK) cfg.clock = false;   // Board ohne Uhrzeit: immer Text
   if (cfg.text.length() > MAX_TEXT_LEN) cfg.text = cfg.text.substring(0, MAX_TEXT_LEN);
   if (cfg.text2.length() > MAX_TEXT_LEN) cfg.text2 = cfg.text2.substring(0, MAX_TEXT_LEN);
 }
@@ -513,6 +514,7 @@ static void handleGetConfig() {
   j += "\"tsrc\":\"" + String(!timeValid() ? "none" : timeSource == TIME_NTP ? "ntp" : "manual") + "\",";
   j += "\"now\":" + String((uint32_t)time(nullptr)) + ",";
   j += "\"board\":\"" BOARD_NAME "\",";
+  j += "\"hasclock\":" + String(HAS_CLOCK ? "true" : "false") + ",";
   j += "\"ssid\":\"" + jsonEscape(cfg.ssid) + "\",\"apssid\":\"" + jsonEscape(cfg.apSsid) + "\",";
   j += "\"apopen\":" + String(cfg.apPass.isEmpty() ? "true" : "false") + ",";
   j += "\"apip\":\"" + WiFi.softAPIP().toString() + "\",";
@@ -642,7 +644,7 @@ static void setupNetwork() {
   // Zeitzone immer setzen; NTP nur sinnvoll, wenn ein WLAN (mit Internet) eingetragen ist.
   setenv("TZ", TIMEZONE, 1);
   tzset();
-  if (cfg.ssid.length()) {
+  if (HAS_CLOCK && cfg.ssid.length()) {
     sntp_set_time_sync_notification_cb(onNtpSync);
     configTzTime(TIMEZONE, NTP_SERVER1, NTP_SERVER2);
   }
@@ -669,7 +671,7 @@ static void setupNetwork() {
   server.on("/api/config", HTTP_POST, handlePostConfig);
   server.on("/api/wifi", HTTP_POST, handlePostWifi);
   server.on("/api/defaults", HTTP_POST, handlePostDefaults);
-  server.on("/api/time", HTTP_POST, handlePostTime);
+  if (HAS_CLOCK) server.on("/api/time", HTTP_POST, handlePostTime);
   server.on("/api/lang", HTTP_POST, handlePostLang);
   server.onNotFound(handleNotFound);
   server.begin();
@@ -686,8 +688,13 @@ static void printHelp() {
     "  /color <RRGGBB>       segment color (e.g. /color 2060FF)\n"
     "  /background <RRGGBB>  background color\n"
     "  /ghost <0-30>         brightness of unlit segments in % (0 = off)\n"
+#if HAS_CLOCK
     "  /chars <3-" CHARS_MAX_STR ">         characters per row (clock: from 6 with seconds and year)\n"
     "  /rows <1|2>           one or two rows (two rows with the clock: date below)\n"
+#else
+    "  /chars <3-" CHARS_MAX_STR ">         characters per row\n"
+    "  /rows <1|2>           one or two rows\n"
+#endif
     "  /width <30-90>        character width in % of the height\n"
     "  /thickness <5-20>     stroke thickness in % of the height\n"
     "  /slant <0-30>         slant in %\n"
@@ -696,8 +703,10 @@ static void printHelp() {
     "  /gap <0-10>           blanks before the scrolling text restarts\n"
     "  /fade <0-500>         cross-fade per scroll step in ms (0 = off)\n"
     "  /flip <0|1>           rotate the display by 180 degrees\n"
+#if HAS_CLOCK
     "  /clock <0|1>          show the time instead of the text\n"
     "  /time [HH:MM[:SS]]    show the time or set it by hand\n"
+#endif
     "  /wifi <SSID> [pass]   connect to a Wi-Fi network (without SSID: disconnect)\n"
     "  /hotspot <SSID> [PW]  set up the own hotspot (without PW = open, else min. 8 characters)\n"
     "  /lang <de|en>         language of console and display messages (Sprache)\n"
@@ -714,8 +723,13 @@ static void printHelp() {
     "  /color <RRGGBB>       Leuchtfarbe (z.B. /color 2060FF)\n"
     "  /background <RRGGBB>  Hintergrundfarbe\n"
     "  /ghost <0-30>         Helligkeit unbeleuchteter Segmente in % (0 = aus)\n"
+#if HAS_CLOCK
     "  /chars <3-" CHARS_MAX_STR ">         Zeichen je Zeile (Uhrzeit: ab 6 mit Sekunden und Jahr)\n"
     "  /rows <1|2>           ein- oder zweizeilig (zweizeilig mit Uhrzeit: darunter das Datum)\n"
+#else
+    "  /chars <3-" CHARS_MAX_STR ">         Zeichen je Zeile\n"
+    "  /rows <1|2>           ein- oder zweizeilig\n"
+#endif
     "  /width <30-90>        Zeichenbreite in % der Hoehe\n"
     "  /thickness <5-20>     Strichstaerke in % der Hoehe\n"
     "  /slant <0-30>         Schraegstellung in %\n"
@@ -724,8 +738,10 @@ static void printHelp() {
     "  /gap <0-10>           Leerstellen vor Neustart des Lauftexts\n"
     "  /fade <0-500>         Ueberblendung je Lauftext-Schritt in ms (0 = aus)\n"
     "  /flip <0|1>           Anzeige um 180 Grad drehen\n"
+#if HAS_CLOCK
     "  /clock <0|1>          Uhrzeit statt Text anzeigen\n"
     "  /time [HH:MM[:SS]]    Uhrzeit anzeigen bzw. von Hand stellen\n"
+#endif
     "  /wifi <SSID> [Passw]  mit WLAN verbinden (ohne SSID: trennen)\n"
     "  /hotspot <SSID> [PW]  eigenen Hotspot einstellen (ohne PW = offen, sonst min. 8 Zeichen)\n"
     "  /lang <de|en>         Sprache von Konsole und Display-Meldungen (language)\n"
@@ -750,7 +766,7 @@ static void printInfo() {
   Serial.printf("Board: %s\n", BOARD_NAME);
   Serial.printf(L("Anzeige: %s, Text: %s\n", "Shows: %s, text: %s\n"), cfg.clock ? L("Uhrzeit", "time") : "Text", cfg.text.c_str());
   if (cfg.rows > 1) Serial.printf(L("Text Zeile 2: %s\n", "Text row 2: %s\n"), cfg.text2.c_str());
-  printTime();
+  if (HAS_CLOCK) printTime();
   Serial.printf(L("Farbe %06X, Hintergrund %06X, unbeleuchtet %d%%\n", "Color %06X, background %06X, unlit %d%%\n"), (unsigned)cfg.on, (unsigned)cfg.bg, cfg.ghost);
   Serial.printf(L("Zeilen %d, Zeichen je Zeile %d (max. %d), Breite %d%%, Staerke %d%%, Schraeg %d%%, Hell %d%%\n",
                   "Rows %d, characters per row %d (max. %d), width %d%%, thickness %d%%, slant %d%%, brightness %d%%\n"),
@@ -819,6 +835,7 @@ static void handleCommand(String line) {
   else if (cmd == "gap" && num) cfg.gap = arg.toInt();
   else if (cmd == "fade" && num) cfg.fade = arg.toInt();
   else if (cmd == "flip" && flag) cfg.flip = arg == "1";
+  else if (!HAS_CLOCK && (cmd == "clock" || cmd == "time")) { Serial.println(L("Dieses Board hat keine Uhrzeit.", "This board has no clock.")); return; }
   else if (cmd == "clock" && flag) { cfg.clock = arg == "1"; geo = true; }
   else if (cmd == "time" && none) { printTime(); return; }
   else if (cmd == "time") {

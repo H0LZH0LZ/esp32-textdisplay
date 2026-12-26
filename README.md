@@ -27,9 +27,10 @@ Jede Zeile bekommt dann ihren eigenen Text (Weboberfläche: Felder „Zeile 1“
 T-Display-S3 schafft bis zu 8 Zeichen je Zeile, das kleine Display bis zu 6.
 
 Statt des Textes kann das Display auch die **Uhrzeit** (Stunden:Minuten mit führender Null, z. B. 08:05, blinkender Doppelpunkt; zweizeilig darunter das Datum;
-beides mittig; ab 6 Zeichen je Zeile mit Sekunden und Jahr, bei 8 mit vierstelligem Jahr)
-anzeigen. Ist die Sprache auf Englisch gestellt, gilt das englische Format: 12 Stunden und das Datum
-als Monat/Tag/Jahr (z. B. 08:05 und 12/13/26), ab 8 Zeichen (T-Display-S3) mit AM/PM. Die Uhrzeit kommt automatisch per **NTP** aus dem Internet, sobald ein WLAN eingetragen
+beides mittig; mit 6 Zeichen je Zeile mit Sekunden und Jahr)
+anzeigen. Die Uhrzeit gibt es nur auf dem Waveshare ESP32-S2-LCD-0.96; das T-Display-S3 zeigt nur Text.
+Ist die Sprache auf Englisch gestellt, gilt das englische Format: 12 Stunden und das Datum
+als Monat/Tag/Jahr (z. B. 08:05 und 12/13/26). Die Uhrzeit kommt automatisch per **NTP** aus dem Internet, sobald ein WLAN eingetragen
 ist. Ohne Internet wird sie mit einem Klick **vom Handy bzw. Browser übernommen** und läuft dann im
 Display selbst weiter (Zeitzone Deutschland, Sommer-/Winterzeit automatisch).
 
@@ -99,7 +100,7 @@ unverändert. `/help` zeigt alle Befehle.
 | `/color <RRGGBB>` | Leuchtfarbe, z. B. `/color 2060FF` | Hex-Farbe | `FF3010` |
 | `/background <RRGGBB>` | Hintergrundfarbe | Hex-Farbe | `000000` |
 | `/ghost <n>` | Helligkeit der unbeleuchteten Segmente in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet | 0 – 30 | `6` |
-| `/chars <n>` | Zeichen je Zeile (bestimmt die Schriftgröße; Uhrzeit ab 6: mit Sekunden und Jahr) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
+| `/chars <n>` | Zeichen je Zeile (bestimmt die Schriftgröße; Uhrzeit mit 6: mit Sekunden und Jahr) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | ein- oder zweizeilig, beide Zeilen gleich groß, jede mit eigenem Text; mit Uhrzeit steht darunter das Datum | 1 / 2 | `1` |
 | `/width <n>` | Zeichenbreite in % der Höhe | 30 – 90 | `66` |
 | `/thickness <n>` | Strichstärke in % der Höhe | 5 – 20 | `9` |

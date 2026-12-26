@@ -90,7 +90,11 @@ def board(header):
     name = re.search(r'#define\s+BOARD_NAME\s+"([^"]+)"', h)
     if len(v) != 3 or not name:
         fail('Board-Daten in %s unvollständig' % header)
-    return {'w': int(v['LCD_W']), 'h': int(v['LCD_H']), 'charsMax': int(v['CHARS_MAX']), 'name': name.group(1)}
+    clock = re.search(r'#define\s+HAS_CLOCK\s+([01])', h)
+    if not clock:
+        fail('HAS_CLOCK fehlt in %s' % header)
+    return {'w': int(v['LCD_W']), 'h': int(v['LCD_H']), 'charsMax': int(v['CHARS_MAX']), 'name': name.group(1),
+            'hasClock': clock.group(1) == '1'}
 
 
 def parts():

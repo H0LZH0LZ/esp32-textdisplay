@@ -32,13 +32,14 @@ Fertig! Der Text bleibt gespeichert, auch wenn das Display ausgesteckt wird.
 Danach kann das Handy wieder mit dem gewohnten WLAN verbunden werden.
 
 ## Uhrzeit anzeigen (statt Text)
+Nur beim Waveshare ESP32-S2-LCD-0.96; das LILYGO T-Display-S3 zeigt nur Text.
+
 1. Auf der Einstellungsseite im Abschnitt **Uhrzeit** den Haken bei
    **„Uhrzeit statt Text anzeigen“** setzen.
 2. Das Display zeigt jetzt Stunden und Minuten mittig (z. B. 08:05), der Doppelpunkt blinkt im Sekundentakt. Ist **2 Zeilen**
    eingestellt, steht darunter das Datum (Tag.Monat.), ebenfalls mittig. Mit
-   6 oder mehr Zeichen je Zeile kommen Sekunden und Jahr dazu (z. B. 08:05:30 und 13.12.26, bei 8
-   Zeichen 13.12.2026, nur T-Display-S3). Auf Englisch zeigt die Uhr 12 Stunden und das Datum als
-   Monat/Tag/Jahr (z. B. 08:05 und 12/13/26), ab 8 Zeichen mit AM/PM. Die Uhr nutzt dann
+   6 Zeichen je Zeile kommen Sekunden und Jahr dazu (z. B. 08:05:30 und 13.12.26). Auf Englisch
+   zeigt die Uhr 12 Stunden und das Datum als Monat/Tag/Jahr (z. B. 08:05 und 12/13/26). Die Uhr nutzt dann
    beide Zeilen, die Texte der Zeilen 1 und 2 bleiben gespeichert.
    Solange die Uhrzeit noch nicht gestellt ist, steht dort `--:--`.
 
@@ -62,7 +63,7 @@ ist sofort auf dem Display zu sehen, gespeichert wird automatisch.
   ihre Helligkeit (0 = ganz ausblenden).
 - **Zeilen:** eine oder zwei Zeilen, beide gleich groß. Bei zwei Zeilen hat jede Zeile ein eigenes
   Textfeld (**Zeile 1**, **Zeile 2**); eine zu lange Zeile läuft für sich als Lauftext durch.
-- **Zeichen je Zeile (Schriftgröße):** 3 bis 6 Zeichen, beim LILYGO T-Display-S3 bis 8 (ab 6 zeigt die Uhr Sekunden und Jahr)
+- **Zeichen je Zeile (Schriftgröße):** 3 bis 6 Zeichen, beim LILYGO T-Display-S3 bis 8 (Uhrzeit mit 6: mit Sekunden und Jahr)
 - **Schriftform:** Breite, Strichstärke, Schrägstellung
 - **Helligkeit**
 - **Lauftext:** Geschwindigkeit, Anzahl der Leerstellen, bevor der Text von vorn beginnt, und

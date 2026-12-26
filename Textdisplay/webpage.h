@@ -56,6 +56,8 @@ small{display:block;margin-top:8px;font-size:14px;line-height:1.4;color:var(--mu
 /* Meldung zum automatischen Speichern: kurz unten eingeblendet */
 #msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100% - 32px);margin:0;padding:8px 14px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:15px;pointer-events:none;transition:opacity .3s}
 #msg.gone{opacity:0}
+/* Board ohne Uhrzeit (T-Display-S3): Uhrzeit-Bereich und -Hinweise ausblenden */
+html.noclock #s_clock,html.noclock #s_clock+section,html.noclock a[href="#s_clock"],html.noclock #chHint,html.noclock .ck{display:none!important}
 .tinfo{margin:12px 0 0}.tinfo b{font-variant-numeric:lining-nums tabular-nums}
 .act{margin-top:24px}.act button{margin-top:0}#info{margin-top:16px}
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
@@ -136,11 +138,11 @@ Sonst wird sie beim Öffnen dieser Seite vom Handy übernommen und läuft danach
 </div>
 <label for="ghost" data-i="ghost">Helligkeit unbeleuchteter Segmente (%, 0 = aus)</label>
 <div class="rng"><input type="range" name="ghost" id="ghost" min="0" max="30"><span class="val" id="v_ghost"></span></div>
-<label data-i="rows">Zeilen (bei der Uhrzeit: darunter das Datum)</label>
+<label data-i="rows">Zeilen<span class="ck"> (bei der Uhrzeit: darunter das Datum)</span></label>
 <div class="seg"><input type="radio" name="rows" id="r1" value="1"><label for="r1" data-i="r1">1 Zeile</label><input type="radio" name="rows" id="r2" value="2"><label for="r2" data-i="r2">2 Zeilen</label></div>
 <label data-i="chars">Zeichen je Zeile (Größe der Schrift)</label>
 <div class="seg" id="charsSeg"><input type="radio" name="chars" id="c3" value="3"><label for="c3">3</label><input type="radio" name="chars" id="c4" value="4"><label for="c4">4</label><input type="radio" name="chars" id="c5" value="5"><label for="c5">5</label><input type="radio" name="chars" id="c6" value="6"><label for="c6">6</label><input type="radio" name="chars" id="c7" value="7"><label for="c7">7</label><input type="radio" name="chars" id="c8" value="8"><label for="c8">8</label></div>
-<small id="chHint" style="display:none" data-i="h_chars">Bei der Uhrzeit: ab 6 Zeichen mit Sekunden und Jahr (TT.MM.JJ), bei 8 mit vierstelligem Jahr.</small>
+<small id="chHint" style="display:none" data-i="h_chars">Bei der Uhrzeit: ab 6 Zeichen mit Sekunden und Jahr (TT.MM.JJ).</small>
 <label for="width" data-i="width">Zeichenbreite (% der Höhe)</label>
 <div class="rng"><input type="range" name="width" id="width" min="30" max="90"><span class="val" id="v_width"></span></div>
 <label for="thick" data-i="thick">Strichstärke (% der Höhe)</label>
@@ -189,8 +191,8 @@ h_text:'Texts that are too long scroll automatically, with two rows each row on 
 clock:'Clock',clockon:'Show the time instead of text',tsync:'Take the time from your phone',
 h_time:'With a Wi-Fi network entered (below) the display gets the time from the internet automatically. Otherwise it is taken from your phone when this page is opened and then keeps running on its own.',
 look:'Look',on:'Segment color',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
-rows:'Rows (with the clock: the date below)',r1:'1 row',r2:'2 rows',chars:'Characters per row (font size)',
-h_chars:'With the clock: from 6 characters with seconds and year (MM/DD/YY), at 8 with a four-digit year and AM/PM.',
+rows:'Rows<span class="ck"> (with the clock: the date below)</span>',r1:'1 row',r2:'2 rows',chars:'Characters per row (font size)',
+h_chars:'With the clock: from 6 characters with seconds and year (MM/DD/YY).',
 width:'Character width (% of height)',thick:'Stroke thickness (% of height)',slant:'Slant (%)',bright:'Brightness (%)',
 scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',fade:'Cross-fade per step (ms, 0 = off)',
 flip:'Rotate the display by 180°',defaults:'Restore default settings',
@@ -331,7 +333,8 @@ function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
  f.on.value=hex(c.on);f.bg.value=hex(c.bg);
  f.flip.checked=c.flip;f.clock.checked=c.clock;
  dev=c.tsrc==='none'?null:c.now;devAt=Date.now();src=c.tsrc;tshow();
- if(c.tsrc!=='ntp'&&!synced){synced=true;tsync();}
+ document.documentElement.classList.toggle('noclock',c.hasclock===false);   // Board ohne Uhrzeit
+ if(c.hasclock!==false&&c.tsrc!=='ntp'&&!synced){synced=true;tsync();}
  w.ssid.value=c.ssid;w.apssid.value=c.apssid;w.apopen.checked=c.apopen;pwVis();
   cfgc=c;info();
  // Geraet ohne Sprache: Sprache dieser Seite uebernehmen; sonst ohne eigene Wahl die des Geraets zeigen

@@ -27,10 +27,10 @@ lower row); if a row is too long, it scrolls on its own. The T-Display-S3 fits u
 per row, the small display up to 6.
 
 Instead of the text the display can also show the **time** (hours:minutes with a leading zero, blinking colon; with two
-rows the date below; both centered; from 6 characters per row with seconds and the year, at 8 with a
-four-digit year). With the language set to English it uses the 12-hour format with AM/PM and the
-date as month/day/year (e.g. 08:05:30 PM and 12/13/2026). AM/PM is shown from 8 characters per row
-(T-Display-S3); with fewer there is no room for it. With German it
+rows the date below; both centered; with 6 characters per row with seconds and the year). The clock
+is only available on the Waveshare ESP32-S2-LCD-0.96; the T-Display-S3 shows text only. With the
+language set to English it uses the 12-hour format and the date as month/day/year (e.g. 08:05:30
+and 12/13/26). With German it
 uses the 24-hour format (20:05, 13.12.26). The time comes from the internet via
 **NTP** as soon as a Wi-Fi network is entered. Without internet it is **taken from your phone or
 browser** with one click and then keeps running in the display (time zone Germany, daylight saving
@@ -102,7 +102,7 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `/color <RRGGBB>` | segment color, e.g. `/color 2060FF` | hex color | `FF3010` |
 | `/background <RRGGBB>` | background color | hex color | `000000` |
 | `/ghost <n>` | brightness of unlit segments in % of the segment color (always follows the segment color), `0` = hidden | 0 – 30 | `6` |
-| `/chars <n>` | characters per row (sets the font size; clock from 6: with seconds and year) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
+| `/chars <n>` | characters per row (sets the font size; clock with 6: with seconds and year) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | one or two rows, both the same size, each with its own text; with the clock the date is shown below | 1 / 2 | `1` |
 | `/width <n>` | character width in % of the height | 30 – 90 | `66` |
 | `/thickness <n>` | stroke thickness in % of the height | 5 – 20 | `9` |

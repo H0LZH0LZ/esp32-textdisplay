@@ -267,6 +267,7 @@
     cfg.text = upperText(cfg.text); cfg.text2 = upperText(cfg.text2);
     for (const k in D.ranges) { const [lo, hi] = rng(k); cfg[k] = constrain(cfg[k] | 0, lo, hi); }
     cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
+    if (!BOARDS[boardKey].hasClock) cfg.clock = false;   // Board ohne Uhrzeit: immer Text
     cfg.text = limitBytes(cfg.text, D.maxLen); cfg.text2 = limitBytes(cfg.text2, D.maxLen);
   }
   function ghostColor() {
@@ -512,7 +513,7 @@
     return JSON.stringify({
       text: cfg.text, text2: cfg.text2, on: cfg.on, bg: cfg.bg, ghost: cfg.ghost, chars: cfg.chars, charsmax: b.charsMax, rows: cfg.rows,
       width: cfg.width, thick: cfg.thick, slant: cfg.slant, bright: cfg.bright, speed: cfg.speed, gap: cfg.gap, fade: cfg.fade,
-      flip: cfg.flip, clock: cfg.clock, tsrc: timeValid ? timeSource : 'none', now: Math.floor(deviceNow() / 1000), board: b.name,
+      flip: cfg.flip, clock: cfg.clock, tsrc: timeValid ? timeSource : 'none', now: Math.floor(deviceNow() / 1000), board: b.name, hasclock: b.hasClock,
       ssid: cfg.ssid, apssid: cfg.apSsid, apopen: !cfg.apPass, apip: AP_IP, lang: cfg.lang || '', staip: cfg.ssid && timeSource === 'ntp' ? STA_IP : ''
     });
   }
@@ -540,6 +541,7 @@
     return reply(200, 'OK');
   }
   function postTime(a) {
+    if (!BOARDS[boardKey].hasClock) return reply(404, 'Not found');
     const ms = Number(a.get('t'));
     if (!(ms >= 1.7e12)) return reply(400, 'time');
     timeValid = true; timeSource = 'manual'; timeOffset = ms - Date.now();
@@ -615,7 +617,8 @@
   function boardItem(k) {
     const B = BOARDS[k], px = B.w + ' × ' + B.h;
     return '<span class="ddn">' + B.name + '</span><span class="ddi"><span data-l="de">' + px + ' Pixel, bis zu ' + B.charsMax +
-      ' Zeichen je Zeile</span><span data-l="en">' + px + ' pixels, up to ' + B.charsMax + ' characters per row</span></span>';
+      ' Zeichen je Zeile' + (B.hasClock ? '' : ', ohne Uhrzeit') + '</span><span data-l="en">' + px + ' pixels, up to ' + B.charsMax +
+      ' characters per row' + (B.hasClock ? '' : ', no clock') + '</span></span>';
   }
   // Auswahlliste (listbox) statt <select>: dort kann ein Eintrag nur einzeilig sein
   function boardDropdown() {

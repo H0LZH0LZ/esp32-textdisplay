@@ -7,6 +7,7 @@
 
 // Pinbelegung, Offsets und MADCTL geprueft gegen Waveshare-Schaltplan und -Democode (LCD096.cpp)
 #define BOARD_NAME "Waveshare ESP32-S2-LCD-0.96"
+#define HAS_CLOCK  1   // Uhrzeit-Anzeige verfuegbar
 
 #define LCD_PIN_SCK   10
 #define LCD_PIN_MOSI  11
