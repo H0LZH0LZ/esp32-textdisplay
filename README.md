@@ -5,7 +5,7 @@
 Kleines Display, das einen frei einstellbaren Text oder die Uhrzeit im Stil einer **16-Segment-Anzeige** zeigt, für das
 **Waveshare ESP32-S2-LCD-0.96** und das **LILYGO T-Display-S3**.
 
-![Vorschau](web/display.png)
+![Vorschau](docs/readme/display.png)
 
 **[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-textdisplay/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-textdisplay/demo/)**
 

@@ -150,7 +150,7 @@ def main():
     html = demo_page(js_data, read(DEMO, 'demo.js').replace('</script', '<\\/script'))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
-        f.write(html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1))
+        f.write(html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1).replace('</head>', '<style>\n' + read(os.path.join(os.path.dirname(DEMO), 'board.css')) + '</style></head>', 1))
     print('%s: %d Byte' % (os.path.relpath(out, ROOT), len(html.encode('utf-8'))))
     # Anleitung (PDF): die Einstellungsseite verlinkt sie relativ, wie auf dem Gerät
     for fn in ('Anleitung-A4.pdf', 'Anleitung-A4-EN.pdf'):
