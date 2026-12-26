@@ -126,22 +126,25 @@ Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 
 <h2 id="s_look" data-i="look">Aussehen</h2>
 <section class="card">
+<label data-i="style" style="margin-top:0">Stil</label>
+<div class="seg" id="styleSeg"><input type="radio" name="style" id="st_flap" value="flap"><label for="st_flap" id="l_flap">Klappen</label><input type="radio" name="style" id="st_vfd" value="vfd"><label for="st_vfd">VFD</label><input type="radio" name="style" id="st_led" value="led"><label for="st_led">LED</label><input type="radio" name="style" id="st_lcd" value="lcd"><label for="st_lcd">LCD</label><input type="radio" name="style" id="st_matrix" value="matrix"><label for="st_matrix">Matrix</label></div>
+<small id="h_style"></small>
 <div class="row">
- <div><label data-i="on">Leuchtfarbe</label><input type="color" name="on" id="on"></div>
+ <div><label id="l_on">Leuchtfarbe</label><input type="color" name="on" id="on"></div>
  <div><label data-i="bg">Hintergrund</label><input type="color" name="bg" id="bg"></div>
 </div>
-<label for="ghost" data-i="ghost">Helligkeit unbeleuchteter Segmente (%, 0 = aus)</label>
+<label for="ghost" id="l_ghost">Helligkeit unbeleuchteter Segmente (%, 0 = aus)</label>
 <div class="rng"><input type="range" name="ghost" id="ghost" min="0" max="30"><span class="val" id="v_ghost"></span></div>
 <label data-i="rows">Zeilen</label>
 <div class="seg"><input type="radio" name="rows" id="r1" value="1"><label for="r1" data-i="r1">1 Zeile</label><input type="radio" name="rows" id="r2" value="2"><label for="r2" data-i="r2">2 Zeilen</label></div>
 <label data-i="chars">Zeichen je Zeile (Größe der Schrift)</label>
 <div class="seg" id="charsSeg"><input type="radio" name="chars" id="c3" value="3"><label for="c3">3</label><input type="radio" name="chars" id="c4" value="4"><label for="c4">4</label><input type="radio" name="chars" id="c5" value="5"><label for="c5">5</label><input type="radio" name="chars" id="c6" value="6"><label for="c6">6</label><input type="radio" name="chars" id="c7" value="7"><label for="c7">7</label><input type="radio" name="chars" id="c8" value="8"><label for="c8">8</label></div>
-<label for="width" data-i="width">Zeichenbreite (% der Höhe)</label>
-<div class="rng"><input type="range" name="width" id="width" min="30" max="90"><span class="val" id="v_width"></span></div>
-<label for="thick" data-i="thick">Strichstärke (% der Höhe)</label>
+<label for="width" id="l_width">Zeichenbreite (% der Höhe)</label>
+<div class="rng" id="b_width"><input type="range" name="width" id="width" min="30" max="90"><span class="val" id="v_width"></span></div>
+<label for="thick" id="l_thick">Strichstärke (% der Höhe)</label>
 <div class="rng"><input type="range" name="thick" id="thick" min="5" max="20"><span class="val" id="v_thick"></span></div>
-<label for="slant" data-i="slant">Schrägstellung (%)</label>
-<div class="rng"><input type="range" name="slant" id="slant" min="0" max="30"><span class="val" id="v_slant"></span></div>
+<label for="slant" id="l_slant">Schrägstellung (%)</label>
+<div class="rng" id="b_slant"><input type="range" name="slant" id="slant" min="0" max="30"><span class="val" id="v_slant"></span></div>
 <label for="bright" data-i="bright">Helligkeit (%)</label>
 <div class="rng"><input type="range" name="bright" id="bright" min="5" max="100"><span class="val" id="v_bright"></span></div>
 </section>
@@ -152,8 +155,8 @@ Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 <div class="rng"><input type="range" name="speed" id="speed" min="1" max="10"><span class="val" id="v_speed"></span></div>
 <label for="gap" data-i="gap">Leerstellen bis zum Neustart</label>
 <div class="rng"><input type="range" name="gap" id="gap" min="0" max="10"><span class="val" id="v_gap"></span></div>
-<label for="fade" data-i="fade">Überblendung je Schritt (ms, 0 = aus)</label>
-<div class="rng"><input type="range" name="fade" id="fade" min="0" max="500" step="10"><span class="val" id="v_fade"></span></div>
+<label for="fade" id="l_fade">Überblendung je Schritt (ms, 0 = aus)</label>
+<div class="rng" id="b_fade"><input type="range" name="fade" id="fade" min="0" max="500" step="10"><span class="val" id="v_fade"></span></div>
 <div class="chk"><input type="checkbox" id="flip" name="flip"><label for="flip" data-i="flip">Anzeige um 180° drehen</label></div>
 </section>
 </form>
@@ -204,10 +207,10 @@ Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 // Sprache: Deutsch steht im HTML, Englisch kommt aus EN. Gewaehlte Sprache bleibt im Browser.
 const EN={txt:'Text',secs:'Sections',help:'Help',manual:'Manual (PDF) ↗',ex:'e.g. Hello world',unch:'(unchanged)',row2:'Row 2',
 h_text:'Texts that are too long scroll automatically, with two rows each row on its own. Two rows are set below under <b>Look → Rows</b>.',
-look:'Look',on:'Segment color',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
+look:'Look',style:'Style',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
 rows:'Rows',r1:'1 row',r2:'2 rows',chars:'Characters per row (font size)',
-width:'Character width (% of height)',thick:'Stroke thickness (% of height)',slant:'Slant (%)',bright:'Brightness (%)',
-scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',fade:'Cross-fade per step (ms, 0 = off)',
+bright:'Brightness (%)',
+scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',
 flip:'Rotate the display by 180°',s_logt:'Log',s_reset:'Reset',proj:'Project page ↗',rst:'Restart',fac:'Delete everything, including Wi-Fi',defaults:'Settings to defaults',
 h_defaults:'Resets colors, font, brightness, scrolling and rotation. Text and Wi-Fi are kept.',
 wifi:'Wi-Fi',h_wifi:'Optional: existing Wi-Fi networks (e.g. at home) the display also connects to. It is then reachable there at <b>http://textdisplay.local</b>. The hotspot stays on.',nets:'Saved networks',scan:'Search networks',h_pass:'Leave empty for open networks. Up to 8 networks, the display uses the strongest.',
@@ -272,7 +275,7 @@ function setLang(l,keep){lang=l==='en'?'en':'de';document.documentElement.lang=l
  document.querySelectorAll('[data-p]').forEach(e=>{if(e._de===undefined)e._de=e.placeholder;e.placeholder=lang==='en'?EN[e.dataset.p]:e._de});
  $('manual').href=lang==='en'?'Anleitung-A4-EN.pdf':'Anleitung-A4.pdf';
  langSel.value=lang;const o=themeSel.options;o[0].text=T('Automatisch','Automatic');o[1].text=T('Hell','Light');o[2].text=T('Dunkel','Dark');
- allLbl();if(typeof f!=='undefined'){rowsVis();wstatus();}}
+ allLbl();if(typeof f!=='undefined'){rowsVis();styleVis();wstatus();}}
 langSel.addEventListener('change',()=>{chosen=true;setLang(langSel.value);devLang()});
 // Darstellung: Automatisch / Hell / Dunkel (gleicher Speicher wie Demo und Projektseite)
 function thmSel(){let t='auto';try{t=localStorage.getItem('textdisplay.theme')||'auto'}catch(e){}themeSel.value=t==='light'||t==='dark'?t:'auto'}
@@ -285,6 +288,25 @@ const f=document.getElementById('f'),w=document.getElementById('w'),h=document.g
 const ranges=['ghost','width','thick','slant','bright','speed','gap','fade'];
 function hex(n){return '#'+n.toString(16).padStart(6,'0')}
 function upd(){ranges.forEach(k=>document.getElementById('v_'+k).textContent=f[k].value)}
+// Stil: Bezeichnungen und passende Regler; beim Wechsel typische Farben des Vorbilds vorschlagen
+const STY={led:{on:'#ff3010',bg:'#000000',ghost:6},vfd:{on:'#3ce6c8',bg:'#020807',ghost:8},lcd:{on:'#1e2620',bg:'#b4bca8',ghost:7},
+ matrix:{on:'#ff9a1a',bg:'#0a0604',ghost:10},flap:{on:'#f2f2ee',bg:'#0e1014',ghost:14}};
+function styleVis(){const st=f.style.value||'led',m=st==='matrix',k=st==='flap',seg=!m&&!k,lcdS=st==='lcd',show=(id,on)=>{$(id).style.display=on?'':'none'};
+ const L=(id,de,en)=>{$(id).textContent=T(de,en)};
+ L('l_flap','Klappen','Flaps');
+ L('h_style',{led:'Leuchtende Segmente wie bei LED-Anzeigen.',vfd:'Blaugrün leuchtende Segmente mit Gitter, wie im Videorekorder.',lcd:'Dunkle Segmente mit Schatten auf hellem Grund, wie bei Taschenrechner und Digitaluhr.',
+  matrix:'Leuchtpunkte, je Zeichen 5 × 7; Lauftext wandert Punkt für Punkt.',flap:'Fallblattanzeige wie am Bahnhof: Bei jedem Wechsel klappen die Blätter um.'}[st],
+  {led:'Glowing segments as on LED displays.',vfd:'Blue-green glowing segments with a grid, as in a video recorder.',lcd:'Dark segments with a shadow on a light background, as on calculators and digital watches.',
+  matrix:'Glowing dots, 5 × 7 per character; scrolling text moves dot by dot.',flap:'Split-flap display as at the station: the flaps turn over with every change.'}[st]);
+ L('l_on',k?'Schriftfarbe':lcdS?'Segmentfarbe':'Leuchtfarbe',k?'Letter color':m?'Dot color':'Segment color');
+ L('l_ghost',k?'Helligkeit der Klappen (%)':m?'Helligkeit unbeleuchteter Punkte (%, 0 = aus)':lcdS?'Sichtbarkeit unbenutzter Segmente (%, 0 = aus)':'Helligkeit unbeleuchteter Segmente (%, 0 = aus)',
+  k?'Brightness of the flaps (%)':m?'Brightness of unlit dots (%, 0 = off)':lcdS?'Visibility of unused segments (%, 0 = off)':'Brightness of unlit segments (%, 0 = off)');
+ L('l_width',k?'Klappenbreite (% der Höhe)':'Zeichenbreite (% der Höhe)',k?'Flap width (% of height)':'Character width (% of height)');
+ L('l_thick',m?'Punktgröße':'Strichstärke (% der Höhe)',m?'Dot size':'Stroke thickness (% of height)');
+ L('l_slant','Schrägstellung (%)','Slant (%)');
+ L('l_fade',k?'Klappdauer je Schritt (ms, 0 = sofort)':'Überblendung je Schritt (ms, 0 = aus)',k?'Flap time per step (ms, 0 = instant)':'Cross-fade per step (ms, 0 = off)');
+ show('l_width',!m);show('b_width',!m);show('l_thick',!k);$('thick').parentNode.style.display=k?'none':'';
+ show('l_slant',seg);show('b_slant',seg);show('l_fade',!m);show('b_fade',!m);}
 // zweite Textzeile nur bei zweizeiliger Anzeige zeigen
 function rowsVis(){const two=f.rows.value==='2';document.getElementById('row2').style.display=two?'':'none';
  document.getElementById('l_text').textContent=two?T('Zeile 1','Row 1'):T('Angezeigter Text','Displayed text');}
@@ -310,6 +332,7 @@ let saveT=null;
 function saveSoon(ms){clearTimeout(saveT);saveT=setTimeout(()=>{clearTimeout(timer);send(false)},ms)}
 f.addEventListener('input',e=>{
  if(e.target.name)dirty.add(e.target.name);
+ if(e.target.name==='style'){const p=STY[f.style.value];f.on.value=p.on;f.bg.value=p.bg;f.ghost.value=p.ghost;['on','bg','ghost'].forEach(k=>dirty.add(k));styleVis()}
  upd();rowsVis();clearTimeout(timer);timer=setTimeout(()=>send(true),250);saveSoon(1500)});
 f.addEventListener('submit',e=>{e.preventDefault();saveSoon(0)});
 // ---- WLAN: gespeicherte Netze, Suche, Name im Netz, Hotspot
@@ -352,7 +375,7 @@ function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
  for(let n=3;n<=8;n++){const on=n<=(c.charsmax||6);document.getElementById('c'+n).disabled=!on;
   document.querySelector('label[for=c'+n+']').style.display=on?'':'none';}
  f.chars.value=c.chars;ranges.forEach(k=>f[k].value=c[k]);
- f.on.value=hex(c.on);f.bg.value=hex(c.bg);
+ f.on.value=hex(c.on);f.bg.value=hex(c.bg);f.style.value=c.style||'led';styleVis();
  f.flip.checked=c.flip;
  if(document.activeElement!==h.apssid)h.apssid.value=c.apssid;h.apopen.checked=c.apopen;pwVis();
   cfgc=c;

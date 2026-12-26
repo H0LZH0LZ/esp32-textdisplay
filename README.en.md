@@ -2,20 +2,30 @@
 
 🇩🇪 [Deutsch](README.md) · 🇬🇧 **English**
 
-A small display that shows any text in the style of a **16-segment display**, for the
+A small display that shows any text in the style of old displays (split-flap, VFD, LED, LCD or dot matrix), for the
 **Waveshare ESP32-S2-LCD-0.96** and the **LILYGO T-Display-S3**.
 
 ![Preview](docs/readme/display.png)
 
 **[Project page with browser installation](https://h0lzh0lz.github.io/esp32-textdisplay/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-textdisplay/demo/)**
 
-> **Status:** tested on the board.
+> **Status:** tested on the board. The styles split-flap, VFD, LCD and dot matrix (from 1.2) have only been checked on the PC and in the demo.
 
 ## Features
 
 Firmware for the **Waveshare ESP32-S2-LCD-0.96** (ESP32-S2, 0.96″ IPS LCD 160×80, ST7735S, default)
 and alternatively for the **LILYGO T-Display-S3** (ESP32-S3, 1.9″ IPS LCD 320×170, ST7789).
-It shows a freely configurable text in the style of a **16-segment display**. The text is stored
+It shows a freely configurable text in the style of an old display. There are five **styles**, in the
+order of their history:
+
+- **Split-flap:** as at the station, the flaps turn over with every change
+- **VFD:** blue-green glowing 16-segment characters with grid and filaments, as in a video recorder
+- **LED:** glowing 16-segment characters (default)
+- **LCD:** dark segments with a shadow on a light background, as on calculators and digital watches
+- **Dot matrix:** glowing dots, 5 × 7 per character; scrolling text moves dot by dot
+
+When you change the style, the settings page suggests the typical colors of the original; you can
+change them freely afterwards. The text is stored
 permanently. If it is too long for the display, it scrolls through character by character without
 pausing, like on a real segment display; after a configurable number of blanks (default 3) the text
 starts again. Each step is briefly cross-faded (adjustable, can be switched off). As long as no text
@@ -89,13 +99,14 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `Hello world` | set the text (anything not starting with `/`) | max. 200 characters | – |
 | `/text <text>` | set a text that itself starts with `/`; `/text` alone clears the text | max. 200 characters | – |
 | `/text2 <text>` | text of the lower row (with `/rows 2`); `/text2` alone clears it | max. 200 characters | – |
-| `/color <RRGGBB>` | segment color, e.g. `/color 2060FF` | hex color | `FF3010` |
+| `/style <name>` | style: `flap` (split-flap), `vfd`, `led`, `lcd` or `matrix` (dot matrix) | | `led` |
+| `/color <RRGGBB>` | segment color (split-flap: letter color), e.g. `/color 2060FF` | hex color | `FF3010` |
 | `/background <RRGGBB>` | background color | hex color | `000000` |
-| `/ghost <n>` | brightness of unlit segments in % of the segment color (always follows the segment color), `0` = hidden | 0 – 30 | `6` |
+| `/ghost <n>` | brightness of unlit segments or dots in % of the segment color (always follows the segment color), `0` = hidden; for split-flap the brightness of the flaps | 0 – 30 | `6` |
 | `/chars <n>` | characters per row (sets the font size) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | one or two rows, both the same size, each with its own text | 1 / 2 | `1` |
 | `/width <n>` | character width in % of the height | 30 – 90 | `66` |
-| `/thickness <n>` | stroke thickness in % of the height | 5 – 20 | `9` |
+| `/thickness <n>` | stroke thickness in % of the height (dot matrix: dot size) | 5 – 20 | `9` |
 | `/slant <n>` | slant in % | 0 – 30 | `8` |
 | `/brightness <n>` | brightness in % | 5 – 100 | `80` |
 | `/speed <n>` | scroll speed in characters per second | 1 – 10 | `3` |
@@ -115,11 +126,12 @@ Numbers outside the range are set to the nearest allowed value. All changes are 
 immediately.
 
 **Which characters work?** The text is stored in capital letters (also Ä/Ö/Ü; ß becomes SS).
-Letters, digits, space and
+Split-flap and dot matrix show all characters of the keyboard. With the segment styles (VFD, LED, LCD)
+letters, digits, space and
 `! " # $ % & ' ( ) * + , - . / < = > ? [ \ ] ^ _ { | }` are shown.
 - Umlauts are written as ae/oe/ue, ß as ss and € as EUR, because a 16-segment display has no dots
   above letters. For letters with an accent the accent is simply dropped (é → e).
-- All other characters (e.g. emojis, `:` `;` `@` `~`) are **removed from the text**; double spaces
+- All other characters (e.g. emojis, with segments also `:` `;` `@` `~`) are **removed from the text**; double spaces
   created this way are merged.
 
 ## Hardware
@@ -150,7 +162,8 @@ Letters, digits, space and
 ## Building it yourself
 
 - `Textdisplay/Textdisplay.ino`: main program (Wi-Fi, web server, console, scrolling text)
-- `Textdisplay/seg16.h`: 16-segment character set and renderer with anti-aliasing
+- `Textdisplay/seg16.h`: 16-segment character set and renderer with anti-aliasing (LED, VFD, LCD)
+- `Textdisplay/styles.h`: dot matrix and split-flap; `matrix5x7.h` and `flapfont.h` are their fonts, generated with `python3 tools/make_fonts.py` (needs `pip install pillow`)
 - `Textdisplay/display.h`: picks the display driver matching the chip (ESP32-S2 or ESP32-S3)
 - `Textdisplay/st7735.h`: lean driver for the Waveshare display (no external libraries)
 - `Textdisplay/st7789_tdisplay_s3.h`: driver for the T-Display-S3 (via `esp_lcd` from ESP-IDF)
@@ -177,5 +190,6 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Included or used:
 | What | Source | License |
 |---|---|---|
 | Font of the web pages and the guide | [Raleway](https://github.com/impallari/Raleway), reduced in the firmware as “Textdisplay Sans” | [SIL OFL 1.1](fonts/OFL.txt) |
+| Split-flap font | [Barlow Condensed](https://github.com/jpt/barlow) SemiBold, as a bitmap in the firmware | [SIL OFL 1.1](tools/fonts/OFL.txt) |
 | Browser installation | [ESP Web Tools](https://github.com/esphome/esp-web-tools) with German texts added | [Apache 2.0](web/ewt/LICENSE) |
 | Arduino | [arduino-esp32](https://github.com/espressif/arduino-esp32) | LGPL 2.1 |

@@ -12,6 +12,7 @@ Firmware-Quellen. So passt die Demo immer zur Firmware.
 
 Aufruf:  python3 tools/gen_demo.py [ausgabe]      (Standard: site/demo/index.html)
 """
+import base64
 import json
 import os
 import re
@@ -51,6 +52,26 @@ def font(seg16):
     if len(out) != 95:
         fail('SEG_FONT hat %d statt 95 Einträge' % len(out))
     return out
+
+
+def matrix_font(h):
+    """MATRIX_FONT[95][7] aus matrix5x7.h."""
+    rows = [[int(v, 16) for v in re.findall(r'0x([0-9A-F]{2})', m)] for m in re.findall(r'\{(0x[^}]*)\}', h)]
+    if len(rows) != 95 or any(len(r) != 7 for r in rows):
+        fail('MATRIX_FONT in matrix5x7.h unvollständig')
+    return rows
+
+
+def flap_font(h):
+    """Klappenschrift aus flapfont.h: Versalhöhe, 4-Bit-Punkte (Base64) und Zeichentabelle."""
+    cap = int(re.search(r'#define\s+FLAP_CAP\s+(\d+)', h).group(1))
+    m = re.search(r'FLAP_BITS\[\] PROGMEM = \{(.*?)\};', h, re.S)
+    data = bytes(int(x) for x in re.findall(r'\d+', m.group(1)))
+    g = re.search(r'FLAP_GLYPHS\[\] = \{(.*?)\n\};', h, re.S)
+    glyphs = [[int(v) for v in t.split(',')] for t in re.findall(r'\{([-\d, ]+)\}', g.group(1))]
+    if not glyphs or any(len(x) != 6 for x in glyphs):
+        fail('FLAP_GLYPHS in flapfont.h unvollständig')
+    return {'cap': cap, 'bits': base64.b64encode(data).decode(), 'glyphs': glyphs}
 
 
 def defaults(ino):
@@ -135,6 +156,8 @@ def main():
     ino = read(FW, 'Textdisplay.ino')
     data = {
         'font': font(read(FW, 'seg16.h')),
+        'matrix': matrix_font(read(FW, 'matrix5x7.h')),
+        'flap': flap_font(read(FW, 'flapfont.h')),
         'defaults': defaults(ino),
         'ranges': ranges(ino),
         'maxLen': int(re.search(r'#define\s+MAX_TEXT_LEN\s+(\d+)', ino).group(1)),

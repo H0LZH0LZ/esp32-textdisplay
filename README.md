@@ -2,20 +2,30 @@
 
 🇩🇪 **Deutsch** · 🇬🇧 [English](README.en.md)
 
-Kleines Display, das einen frei einstellbaren Text im Stil einer **16-Segment-Anzeige** zeigt, für das
+Kleines Display, das einen frei einstellbaren Text im Stil alter Anzeigen zeigt (Klappen, VFD, LED, LCD oder Punktmatrix), für das
 **Waveshare ESP32-S2-LCD-0.96** und das **LILYGO T-Display-S3**.
 
 ![Vorschau](docs/readme/display.png)
 
 **[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-textdisplay/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-textdisplay/demo/)**
 
-> **Stand:** am Board getestet.
+> **Stand:** am Board getestet. Die Stile Klappen, VFD, LCD und Punktmatrix (ab 1.2) sind nur am PC und in der Demo geprüft.
 
 ## Funktionen
 
 Firmware für das **Waveshare ESP32-S2-LCD-0.96** (ESP32-S2, 0,96″ IPS-LCD 160×80, ST7735S, Standard)
 und alternativ für das **LILYGO T-Display-S3** (ESP32-S3, 1,9″ IPS-LCD 320×170, ST7789).
-Sie zeigt einen frei einstellbaren Text im Stil einer **16-Segment-Anzeige**. Der Text wird dauerhaft
+Sie zeigt einen frei einstellbaren Text im Stil einer alten Anzeige. Zur Wahl stehen fünf **Stile**,
+in der Reihenfolge ihrer Geschichte:
+
+- **Klappen:** Fallblattanzeige wie am Bahnhof, bei jedem Wechsel fallen die Blätter um
+- **VFD:** blaugrün leuchtende 16-Segment-Zeichen mit Gitter und Heizdrähten, wie im Videorekorder
+- **LED:** leuchtende 16-Segment-Zeichen (Standard)
+- **LCD:** dunkle Segmente mit Schatten auf hellem Grund, wie bei Taschenrechner und Digitaluhr
+- **Punktmatrix:** Leuchtpunkte, 5 × 7 je Zeichen; Lauftext wandert Punkt für Punkt
+
+Beim Wechsel des Stils schlägt die Einstellungsseite die typischen Farben des Vorbilds vor; sie lassen
+sich danach frei ändern. Der Text wird dauerhaft
 gespeichert. Ist er zu lang für das Display, läuft er wie bei einer echten Segmentanzeige zeichenweise und ohne Pause durch; nach einigen
 einstellbaren Leerstellen (Standard 3) folgt wieder der Textanfang. Jeder Schritt wird kurz überblendet
 (einstellbar, auch abschaltbar). Solange noch kein Text gespeichert ist, zeigt das Display den
@@ -89,13 +99,14 @@ unverändert. `/help` zeigt alle Befehle.
 | `Hallo Welt` | Text setzen (alles ohne `/` am Anfang) | max. 200 Zeichen | – |
 | `/text <Text>` | Text setzen, der selbst mit `/` beginnt; `/text` allein löscht den Text | max. 200 Zeichen | – |
 | `/text2 <Text>` | Text der unteren Zeile (bei `/rows 2`); `/text2` allein löscht ihn | max. 200 Zeichen | – |
-| `/color <RRGGBB>` | Leuchtfarbe, z. B. `/color 2060FF` | Hex-Farbe | `FF3010` |
+| `/style <Name>` | Stil: `flap` (Klappen), `vfd`, `led`, `lcd` oder `matrix` (Punktmatrix) | | `led` |
+| `/color <RRGGBB>` | Leuchtfarbe (Klappen: Schriftfarbe), z. B. `/color 2060FF` | Hex-Farbe | `FF3010` |
 | `/background <RRGGBB>` | Hintergrundfarbe | Hex-Farbe | `000000` |
-| `/ghost <n>` | Helligkeit der unbeleuchteten Segmente in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet | 0 – 30 | `6` |
+| `/ghost <n>` | Helligkeit der unbeleuchteten Segmente bzw. Punkte in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet; bei den Klappen deren Helligkeit | 0 – 30 | `6` |
 | `/chars <n>` | Zeichen je Zeile (bestimmt die Schriftgröße) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | ein- oder zweizeilig, beide Zeilen gleich groß, jede mit eigenem Text | 1 / 2 | `1` |
 | `/width <n>` | Zeichenbreite in % der Höhe | 30 – 90 | `66` |
-| `/thickness <n>` | Strichstärke in % der Höhe | 5 – 20 | `9` |
+| `/thickness <n>` | Strichstärke in % der Höhe (Punktmatrix: Punktgröße) | 5 – 20 | `9` |
 | `/slant <n>` | Schrägstellung in % | 0 – 30 | `8` |
 | `/brightness <n>` | Helligkeit in % | 5 – 100 | `80` |
 | `/speed <n>` | Lauftext-Geschwindigkeit in Zeichen pro Sekunde | 1 – 10 | `3` |
@@ -115,11 +126,12 @@ Zahlen außerhalb des Bereichs werden auf den nächsten erlaubten Wert gesetzt. 
 werden sofort angezeigt und gespeichert.
 
 **Welche Zeichen gehen?** Der Text wird in Großbuchstaben gespeichert (auch Ä/Ö/Ü; ß wird zu SS).
-Angezeigt werden Buchstaben, Ziffern, Leerzeichen und
+Klappen und Punktmatrix zeigen alle Zeichen der Tastatur. Bei den Segment-Stilen (VFD, LED, LCD)
+werden Buchstaben, Ziffern, Leerzeichen und
 `! " # $ % & ' ( ) * + , - . / < = > ? [ \ ] ^ _ { | }`.
 - Umlaute werden als ae/oe/ue geschrieben, ß als ss und € als EUR, weil eine 16-Segment-Anzeige
   keine Punkte über Buchstaben hat. Bei Buchstaben mit Akzent fällt der Akzent einfach weg (é → e).
-- Alle anderen Zeichen (z. B. Emojis, `:` `;` `@` `~`) werden **aus dem Text entfernt**, dabei
+- Alle anderen Zeichen (z. B. Emojis, bei den Segmenten auch `:` `;` `@` `~`) werden **aus dem Text entfernt**, dabei
   entstehende doppelte Leerzeichen werden zusammengefasst.
 
 ## Hardware
@@ -150,7 +162,8 @@ Angezeigt werden Buchstaben, Ziffern, Leerzeichen und
 ## Selbst bauen
 
 - `Textdisplay/Textdisplay.ino`: Hauptprogramm (WLAN, Webserver, Konsole, Lauftext)
-- `Textdisplay/seg16.h`: 16-Segment-Zeichensatz und Renderer mit Kantenglättung
+- `Textdisplay/seg16.h`: 16-Segment-Zeichensatz und Renderer mit Kantenglättung (LED, VFD, LCD)
+- `Textdisplay/styles.h`: Punktmatrix und Klappen; `matrix5x7.h` und `flapfont.h` sind deren Schriften, erzeugt mit `python3 tools/make_fonts.py` (braucht `pip install pillow`)
 - `Textdisplay/display.h`: wählt den Display-Treiber passend zum Chip (ESP32-S2 oder ESP32-S3)
 - `Textdisplay/st7735.h`: schlanker Treiber für das Waveshare-Display (ohne externe Bibliotheken)
 - `Textdisplay/st7789_tdisplay_s3.h`: Treiber für das T-Display-S3 (über `esp_lcd` aus dem ESP-IDF)
@@ -177,5 +190,6 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Darin enthalten oder verwendet
 | Was | Woher | Lizenz |
 |---|---|---|
 | Schrift der Webseiten und der Anleitung | [Raleway](https://github.com/impallari/Raleway), in der Firmware verkleinert als „Textdisplay Sans“ | [SIL OFL 1.1](fonts/OFL.txt) |
+| Schrift der Klappen | [Barlow Condensed](https://github.com/jpt/barlow) SemiBold, in der Firmware als Bitmap | [SIL OFL 1.1](tools/fonts/OFL.txt) |
 | Installation im Browser | [ESP Web Tools](https://github.com/esphome/esp-web-tools) mit deutschen Texten | [Apache 2.0](web/ewt/LICENSE) |
 | Arduino | [arduino-esp32](https://github.com/espressif/arduino-esp32) | LGPL 2.1 |

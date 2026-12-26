@@ -117,17 +117,20 @@ static inline bool segDisplayable(char c) {
   return segPattern(c) != 0;
 }
 
+// Punktmatrix und Klappen koennen alle druckbaren ASCII-Zeichen (Kleinbuchstaben als Grossbuchstaben)
+static inline bool anyDisplayable(char c) { return c >= 32 && c <= 126; }
+
 // Wandelt UTF-8-Text in darstellbare ASCII-Zeichen um (Umlaute -> ae/oe/ue, ß -> ss).
-// Zeichen ohne Darstellung (Emojis, Akzente, ':' usw.) werden entfernt,
-// dabei entstehende doppelte Leerzeichen zusammengefasst.
-static String toDisplayText(const String &in) {
+// Zeichen ohne Darstellung (Emojis, Akzente, bei Segmenten auch ':' usw.) werden entfernt,
+// dabei entstehende doppelte Leerzeichen zusammengefasst. all: alle druckbaren ASCII-Zeichen zulassen.
+static String toDisplayText(const String &in, bool all = false) {
   String raw;
   const uint8_t *s = (const uint8_t *)in.c_str();
   while (*s) {
     uint8_t ch = *s;
     if (ch < 0x80) {
       char c = (ch < 32) ? ' ' : (char)ch;     // Tab/Zeilenumbruch -> Leerzeichen
-      if (segDisplayable(c)) raw += c;
+      if (all ? anyDisplayable(c) : segDisplayable(c)) raw += c;
       s++;
       continue;
     }
@@ -169,6 +172,36 @@ static String toDisplayText(const String &in) {
   return out;
 }
 
+// Farben: 0xRRGGBB mischen (lv 0..16) und als Byte-getauschtes RGB565 fuer den Bildspeicher
+static inline uint32_t mix888(uint32_t a, uint32_t b, int lv) {
+  uint32_t r = 0;
+  for (int sh = 0; sh <= 16; sh += 8) {
+    int ca = (a >> sh) & 0xFF, cb = (b >> sh) & 0xFF;
+    r |= (uint32_t)(ca + (cb - ca) * lv / 16) << sh;
+  }
+  return r;
+}
+static inline uint16_t blend565(uint32_t bg, uint32_t fg, int cov) {
+  auto ch = [&](int sh) {
+    int b = (bg >> sh) & 0xFF, f = (fg >> sh) & 0xFF;
+    return b + (f - b) * cov / 16;
+  };
+  int r = ch(16), g = ch(8), b = ch(0);
+  uint16_t c = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
+  return (uint16_t)((c >> 8) | (c << 8));
+}
+// Byte-getauschtes RGB565 abdunkeln: k/16 der Helligkeit bleibt
+static inline uint16_t dim565(uint16_t c, int k) {
+  c = (uint16_t)((c >> 8) | (c << 8));
+  int r = (c >> 11) * k / 16, g = ((c >> 5) & 63) * k / 16, b = (c & 31) * k / 16;
+  c = (uint16_t)((r << 11) | (g << 5) | b);
+  return (uint16_t)((c >> 8) | (c << 8));
+}
+
+// Darstellung der Segmente: LED (leuchtend), VFD (blaugruen mit Leuchthof, Gitter und Heizdraehten),
+// LCD (dunkle Segmente mit weichem Schatten auf hellem Grund)
+enum SegMode { SEG_LED, SEG_VFD, SEG_LCD };
+
 struct SegGeometry {
   float h = 64;          // Zeichenhoehe in Pixel
   float w = 42;          // Zeichenbreite
@@ -191,7 +224,10 @@ public:
   int advance = 0;            // Abstand von Zeichen zu Zeichen
   int visualExtra = 0;        // zusaetzliche Breite durch die Schraege
 
-  ~Seg16Renderer() { free(map_); }
+  ~Seg16Renderer() { free(map_); free(halo_); }
+
+  void setMode(SegMode m) { mode_ = m; }
+  SegMode mode() const { return mode_; }
 
   const SegGeometry &geometry() const { return geo_; }
 
@@ -233,6 +269,10 @@ public:
         map_[py * cellW + px] = best < 0 ? 0 : (uint16_t)(((best + 1) << 5) | bestCnt);
       }
     }
+    free(halo_); halo_ = nullptr;
+    if (mode_ == SEG_VFD) buildHalo();
+    shadowX_ = max(1, (int)lroundf(g.h * 0.03f));      // LCD: Schatten nach rechts unten
+    shadowY_ = max(1, (int)lroundf(g.h * 0.04f));
     return true;
   }
 
@@ -244,25 +284,19 @@ public:
       for (int i = 0; i <= 16; i++) lutMix_[lv][i] = blend565(bg, c, i);
     }
     bg_ = blend565(bg, bg, 0);
+    // VFD: Leuchthof in der Leuchtfarbe, hoechstens gut die Haelfte (lv = Helligkeit des Segments, w = Abstand)
+    for (int lv = 0; lv <= 16; lv++)
+      for (int w = 0; w <= 16; w++) lutHalo_[lv][w] = blend565(bg, on, lv * w * 9 / 16 / 16);
+    // LCD: Schatten = Hintergrund um gut ein Viertel dunkler
+    uint32_t sh = mix888(bg, 0, 5);
+    for (int lv = 0; lv <= 16; lv++)
+      for (int i = 0; i <= 16; i++) lutShadow_[lv][i] = blend565(bg, sh, lv * i / 16);
   }
   uint16_t background() const { return bg_; }
 
   // Zeichnet ein Zeichen mit linker oberer Ecke (x0,y0) in den Framebuffer.
   void drawChar(uint16_t *fb, int fbW, int fbH, int x0, int y0, uint32_t pattern) const {
-    if (!map_) return;
-    int xs = max(0, -x0), xe = min(cellW, fbW - x0);
-    int ys = max(0, -y0), ye = min(cellH, fbH - y0);
-    if (xs >= xe || ys >= ye) return;
-    for (int y = ys; y < ye; y++) {
-      const uint16_t *m = map_ + y * cellW;
-      uint16_t *d = fb + (y0 + y) * fbW + x0;
-      for (int x = xs; x < xe; x++) {
-        uint16_t v = m[x];
-        if (!v) continue;
-        int seg = (v >> 5) - 1, cov = v & 31;
-        d[x] = lutMix_[(pattern & (1u << seg)) ? 16 : 0][cov];
-      }
-    }
+    drawCharFade(fb, fbW, fbH, x0, y0, pattern, pattern, 16);
   }
 
   // Wie drawChar, aber zwischen zwei Mustern ueberblendet: mix = 0 zeigt from, 16 zeigt to.
@@ -274,15 +308,54 @@ public:
     int xs = max(0, -x0), xe = min(cellW, fbW - x0);
     int ys = max(0, -y0), ye = min(cellH, fbH - y0);
     if (xs >= xe || ys >= ye) return;
+    auto level = [&](uint16_t v) {
+      uint32_t bit = 1u << ((v >> 5) - 1);
+      return ((from & bit) ? 16 - mix : 0) + ((to & bit) ? mix : 0);
+    };
+    if (mode_ == SEG_LCD) {                 // erst der Schatten, nur auf freien Hintergrund
+      for (int y = ys; y < ye; y++) {
+        int ty = y0 + y + shadowY_;
+        if (ty >= fbH) break;
+        const uint16_t *m = map_ + y * cellW;
+        uint16_t *d = fb + ty * fbW + x0 + shadowX_;
+        for (int x = xs; x < xe; x++) {
+          uint16_t v = m[x];
+          if (!v || x0 + x + shadowX_ >= fbW) continue;
+          int lv = level(v);
+          if (lv && d[x] == bg_) d[x] = lutShadow_[lv][v & 31];
+        }
+      }
+    }
     for (int y = ys; y < ye; y++) {
       const uint16_t *m = map_ + y * cellW;
+      const uint16_t *hm = halo_ ? halo_ + y * cellW : nullptr;
       uint16_t *d = fb + (y0 + y) * fbW + x0;
       for (int x = xs; x < xe; x++) {
         uint16_t v = m[x];
-        if (!v) continue;
-        uint32_t bit = 1u << ((v >> 5) - 1);
-        int lv = ((from & bit) ? 16 - mix : 0) + ((to & bit) ? mix : 0);
-        d[x] = lutMix_[lv][v & 31];
+        if (!v) {
+          if (hm && hm[x] && d[x] == bg_) {   // Leuchthof nur auf freiem Hintergrund
+            int lv = level(hm[x]);
+            if (lv) d[x] = lutHalo_[lv][hm[x] & 31];
+          }
+          continue;
+        }
+        d[x] = lutMix_[level(v)][v & 31];
+      }
+    }
+  }
+
+  // VFD: feines Steuergitter (dunkle Rauten) ueber allem, was leuchtet, und waagerechte Heizdraehte.
+  // Abstaende wachsen mit der Zeichengroesse. Nur Punkte, die nicht Hintergrund sind, werden dunkler.
+  void vfdFinish(uint16_t *fb, int fbW, int fbH) const {
+    int p = max(4, (int)lroundf(cellH / 12.0f));           // Maschenweite
+    int wire = max(8, (int)lroundf(cellH / 2.6f));         // Abstand der Heizdraehte
+    for (int y = 0; y < fbH; y++) {
+      uint16_t *d = fb + y * fbW;
+      bool w = (y % wire) == wire / 2;
+      for (int x = 0; x < fbW; x++) {
+        if (d[x] == bg_) continue;
+        if (w) d[x] = dim565(d[x], 9);
+        else if ((x + y) % p == 0 || (x - y + 4096 * p) % p == 0) d[x] = dim565(d[x], 13);
       }
     }
   }
@@ -293,25 +366,36 @@ private:
   Seg segs_[SEG_COUNT];
   SegGeometry geo_;
   uint16_t *map_ = nullptr;
-  uint16_t lutMix_[17][17], bg_ = 0;
+  uint16_t *halo_ = nullptr;                // VFD: je Punkt ausserhalb der Segmente naechstes Segment + Staerke
+  uint16_t lutMix_[17][17], lutHalo_[17][17], lutShadow_[17][17], bg_ = 0;
+  SegMode mode_ = SEG_LED;
+  int shadowX_ = 1, shadowY_ = 1;
 
-  static uint32_t mix888(uint32_t a, uint32_t b, int lv) {
-    uint32_t r = 0;
-    for (int sh = 0; sh <= 16; sh += 8) {
-      int ca = (a >> sh) & 0xFF, cb = (b >> sh) & 0xFF;
-      r |= (uint32_t)(ca + (cb - ca) * lv / 16) << sh;
-    }
-    return r;
-  }
-
-  static uint16_t blend565(uint32_t bg, uint32_t fg, int cov) {
-    auto ch = [&](int sh) {
-      int b = (bg >> sh) & 0xFF, f = (fg >> sh) & 0xFF;
-      return b + (f - b) * cov / 16;
-    };
-    int r = ch(16), g = ch(8), b = ch(0);
-    uint16_t c = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
-    return (uint16_t)((c >> 8) | (c << 8));
+  // Leuchthof: fuer jeden freien Punkt das naechste Segment im Umkreis r und eine Staerke,
+  // die nach aussen weich abfaellt
+  void buildHalo() {
+    halo_ = (uint16_t *)calloc(cellW * cellH, sizeof(uint16_t));
+    if (!halo_) return;
+    int r = max(2, (int)lroundf(geo_.t * 1.2f));
+    for (int y = 0; y < cellH; y++)
+      for (int x = 0; x < cellW; x++) {
+        if (map_[y * cellW + x]) continue;
+        int best = 1 << 30, seg = 0;
+        for (int dy = -r; dy <= r; dy++) {
+          int yy = y + dy;
+          if (yy < 0 || yy >= cellH) continue;
+          for (int dx = -r; dx <= r; dx++) {
+            int xx = x + dx, d2 = dx * dx + dy * dy;
+            if (xx < 0 || xx >= cellW || d2 >= best || d2 > r * r) continue;
+            uint16_t v = map_[yy * cellW + xx];
+            if (v && (v & 31) >= 8) { best = d2; seg = v >> 5; }
+          }
+        }
+        if (!seg) continue;
+        float f = 1.0f - sqrtf((float)best) / (r + 1);
+        int w = (int)(f * f * 16 + 0.5f);
+        if (w > 0) halo_[y * cellW + x] = (uint16_t)((seg << 5) | w);
+      }
   }
 
   bool inside(int s, float x, float y) const {

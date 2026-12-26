@@ -35,6 +35,8 @@ Danach kann das Handy wieder mit dem gewohnten WLAN verbunden werden.
 Weiter unten auf der Seite lässt sich Folgendes einstellen. Jede Änderung
 ist sofort auf dem Display zu sehen, gespeichert wird automatisch.
 
+- **Stil:** Klappen, VFD, LED, LCD oder Punktmatrix. Beim Wechsel werden die typischen Farben
+  vorgeschlagen; sie lassen sich danach frei ändern.
 - **Farben:** Leuchtfarbe und Hintergrund
 - **Unbeleuchtete Segmente:** Sie haben immer die Leuchtfarbe, nur sehr dunkel. Einstellbar ist
   ihre Helligkeit (0 = ganz ausblenden).

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Textdisplay</title>
-<meta name="description" content="Textdisplay: Firmware für ESP32-S2- und ESP32-S3-Boards mit kleinem LCD. Zeigt Text im Stil einer 16-Segment-Anzeige.">
+<meta name="description" content="Textdisplay: Firmware für ESP32-S2- und ESP32-S3-Boards mit kleinem LCD. Zeigt Text im Stil alter Anzeigen: Klappen, VFD, LED, LCD oder Punktmatrix.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23b23a26'/%3E%3Cpath fill='%23fff' d='M7 6h18l-2 3H9zM14.5 10h3v6.5h-3zM14.5 17.5h3V26h-3z'/%3E%3C/svg%3E">
 <script>
 // Kopf-Skript: Darstellung, Sprache und Menüzustand vor dem ersten Zeichnen setzen
@@ -491,6 +491,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <div class="tw"><table>
         <thead><tr><th>Einstellung</th><th>Bedeutung</th><th>Bereich</th><th>Standard</th></tr></thead>
         <tbody>
+          <tr><td>Stil</td><td data-th="Bedeutung">Klappen, VFD, LED, LCD oder Punktmatrix; beim Wechsel schlägt die Seite die typischen Farben vor</td><td data-th="Bereich">5 Stile</td><td data-th="Standard">LED</td></tr>
           <tr><td>Zeilen</td><td data-th="Bedeutung">eine oder zwei Zeilen, beide gleich groß; bei zwei Zeilen hat jede Zeile ein eigenes Textfeld (Zeile 1, Zeile 2), eine zu lange Zeile läuft für sich als Lauftext</td><td data-th="Bereich">1 – 2</td><td data-th="Standard">1</td></tr>
           <tr><td>Zeichen je Zeile</td><td data-th="Bedeutung">bestimmt die Schriftgröße</td><td data-th="Bereich">3 – 6, T-Display-S3: 3 – 8</td><td data-th="Standard">4</td></tr>
           <tr><td>Leuchtfarbe</td><td data-th="Bedeutung">Farbe der leuchtenden Segmente</td><td data-th="Bereich">frei</td><td data-th="Standard">rot</td></tr>
@@ -525,6 +526,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <div class="tw"><table>
         <thead><tr><th>Setting</th><th>Meaning</th><th>Range</th><th>Default</th></tr></thead>
         <tbody>
+          <tr><td>Style</td><td data-th="Meaning">split-flap, VFD, LED, LCD or dot matrix; when changed, the page suggests the typical colors</td><td data-th="Range">5 styles</td><td data-th="Default">LED</td></tr>
           <tr><td>Rows</td><td data-th="Meaning">one or two rows, both the same size; with two rows each row has its own text field (Row 1, Row 2), a row that is too long scrolls on its own</td><td data-th="Range">1 – 2</td><td data-th="Default">1</td></tr>
           <tr><td>Characters per row</td><td data-th="Meaning">sets the font size</td><td data-th="Range">3 – 6, T-Display-S3: 3 – 8</td><td data-th="Default">4</td></tr>
           <tr><td>Lit color</td><td data-th="Meaning">color of lit segments</td><td data-th="Range">any</td><td data-th="Default">red</td></tr>
@@ -593,6 +595,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         <tr><td><code>Hallo</code></td><td data-th="Wirkung / Effect"><span data-l="de">Text setzen (alles ohne / am Anfang), max. 200 Zeichen</span><span data-l="en">set text (anything not starting with /), max. 200 characters</span></td></tr>
         <tr><td><code>/text &lt;Text&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Text, der selbst mit / beginnt; allein: Text löschen</span><span data-l="en">text that itself starts with /; alone: clear text</span></td></tr>
         <tr><td><code>/text2 &lt;Text&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Text der unteren Zeile (bei <code>/rows 2</code>); allein: löschen</span><span data-l="en">text of the lower row (with <code>/rows 2</code>); alone: clear it</span></td></tr>
+        <tr><td><code>/style &lt;Name&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Stil: <code>flap</code> (Klappen), <code>vfd</code>, <code>led</code>, <code>lcd</code>, <code>matrix</code> (Punktmatrix)</span><span data-l="en">style: <code>flap</code> (split-flap), <code>vfd</code>, <code>led</code>, <code>lcd</code>, <code>matrix</code> (dot matrix)</span></td></tr>
         <tr><td><code>/color &lt;RRGGBB&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Leuchtfarbe, z. B. <code>/color 2060FF</code></span><span data-l="en">lit color, e.g. <code>/color 2060FF</code></span></td></tr>
         <tr><td><code>/background &lt;RRGGBB&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Hintergrundfarbe</span><span data-l="en">background color</span></td></tr>
         <tr><td><code>/ghost &lt;0–30&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Helligkeit unbeleuchteter Segmente in %</span><span data-l="en">brightness of unlit segments in %</span></td></tr>
@@ -678,9 +681,9 @@ pio run -e t-display-s3 -t upload</code></pre>
 <div class="grp" id="herkunft">
   <h2 class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span><svg class="arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></h2>
   <section><div class="doc">
-    <p data-l="de"><b>Idee und Vorbilder:</b> alphanumerische 16-Segment-Anzeigen (LED und VFD), wie sie aus Geräten und Anzeigetafeln bekannt sind.
+    <p data-l="de"><b>Idee und Vorbilder:</b> Fallblattanzeigen, alphanumerische 16-Segment-Anzeigen (VFD, LED, LCD) und Punktmatrix-Anzeigen, wie sie aus Bahnhöfen, Geräten und Anzeigetafeln bekannt sind.
       Zeichensatz, Renderer und Display-Treiber sind für dieses Projekt neu geschrieben. Die Gestaltung dieser Seite lehnt sich an das Designsystem Siemens iX an, ohne es einzubinden.</p>
-    <p data-l="en"><b>Idea and models:</b> alphanumeric 16-segment displays (LED and VFD) as known from devices and signs.
+    <p data-l="en"><b>Idea and models:</b> split-flap displays, alphanumeric 16-segment displays (VFD, LED, LCD) and dot-matrix displays as known from stations, devices and signs.
       Character set, renderer and display drivers were written for this project. The design of this page follows the Siemens iX design system without including it.</p>
     <div class="tw"><table>
       <thead><tr><th>Name</th><th data-l="de">Verwendung</th><th data-l="en">Use</th><th data-l="de">Lizenz</th><th data-l="en">License</th></tr></thead>
@@ -690,6 +693,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         <tr><td><a href="https://github.com/espressif/esp-idf" target="_blank" rel="noopener">ESP-IDF</a> (esp_lcd)</td><td data-th="Verwendung / Use"><span data-l="de">Display-Bus des T-Display-S3</span><span data-l="en">display bus of the T-Display-S3</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
         <tr><td><a href="https://github.com/esphome/esp-web-tools" target="_blank" rel="noopener">ESP Web Tools</a></td><td data-th="Verwendung / Use"><span data-l="de">Installieren im Browser (nutzt esptool-js), Fassung mit deutschen Texten</span><span data-l="en">installing in the browser (uses esptool-js), version with German texts added</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
         <tr><td><a href="https://fonts.google.com/specimen/Raleway" target="_blank" rel="noopener">Raleway</a></td><td data-th="Verwendung / Use"><span data-l="de">Schrift dieser Seite und der A4-Anleitung</span><span data-l="en">font of this page and the A4 guide</span></td><td data-th="Lizenz / License">SIL OFL 1.1</td></tr>
+        <tr><td><a href="https://github.com/jpt/barlow" target="_blank" rel="noopener">Barlow Condensed</a></td><td data-th="Verwendung / Use"><span data-l="de">Schrift der Klappen (als Bitmap in der Firmware)</span><span data-l="en">font of the split-flap style (as a bitmap in the firmware)</span></td><td data-th="Lizenz / License">SIL OFL 1.1</td></tr>
         <tr><td><a href="https://github.com/siemens/ix" target="_blank" rel="noopener">Siemens iX</a></td><td data-th="Verwendung / Use"><span data-l="de">nur Designvorlage, nicht eingebunden</span><span data-l="en">design reference only, not included</span></td><td data-th="Lizenz / License">MIT</td></tr>
       </tbody></table></div>
     <p data-l="de"><b>Board-Daten:</b> Pinbelegungen und Display-Einstellungen nach den Schaltplänen und Beispielen der Hersteller
