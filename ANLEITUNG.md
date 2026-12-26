@@ -71,12 +71,13 @@ Allerdings kann sich dann jeder in der Nähe verbinden und den Text ändern.
 - BOOT-Taste **5 Sekunden gedrückt halten**: Das Passwort wird gelöscht, das WLAN ist wieder offen.
 
 ## Die BOOT-Taste
-Neben dem USB-Anschluss sitzen zwei kleine Tasten. Die mit der Aufschrift **BOOT** hat drei
+Neben dem USB-Anschluss sitzen zwei kleine Tasten. Die mit der Aufschrift **BOOT** hat vier
 Funktionen:
 
 | Drücken | Was passiert |
 |---|---|
-| **einmal** | Die Schrift dreht sich um 180°, falls sie auf dem Kopf steht. |
+| **einmal kurz** | Nächster Stil: Klappen, VFD, LED, LCD, Punktmatrix, dann wieder Klappen. |
+| **1 Sekunde halten** | Beim Loslassen dreht sich die Schrift um 180°, falls sie auf dem Kopf steht. |
 | **zweimal schnell** | WLAN-Name und Adresse (und ggf. das Passwort) laufen über das Display. |
 | **5 Sekunden halten** | Das WLAN-Passwort wird gelöscht, das WLAN `Textdisplay` ist wieder ohne Passwort. In den letzten 3 Sekunden zählt das Display 3 – 2 – 1 herunter. Wer vorher loslässt, bricht ab. Text und andere Einstellungen bleiben erhalten. |
 
@@ -96,4 +97,4 @@ Die Taste **RESET** (beim LILYGO T-Display-S3: **RST**) startet das Display neu.
 |---|---|
 | WLAN `Textdisplay` taucht nicht auf | Display aus- und wieder einstecken, 10 Sekunden warten. |
 | Seite lädt nicht | Prüfen, ob das Handy noch mit `Textdisplay` verbunden ist. Mobile Daten kurz ausschalten. |
-| Schrift steht auf dem Kopf | BOOT-Taste einmal drücken. |
+| Schrift steht auf dem Kopf | BOOT-Taste 1 Sekunde halten und loslassen. |

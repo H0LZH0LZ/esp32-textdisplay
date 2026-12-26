@@ -74,6 +74,24 @@ def flap_font(h):
     return {'cap': cap, 'bits': base64.b64encode(data).decode(), 'glyphs': glyphs}
 
 
+def style_order(ino):
+    """STYLE_ORDER (Stile in der Reihenfolge ihrer Geschichte) als Indizes."""
+    names = re.search(r'enum \{ (ST_\w+(?:, ST_\w+)*) \}', ino).group(1).split(', ')
+    m = re.search(r'STYLE_ORDER\[ST_COUNT\] = \{([^}]*)\}', ino)
+    if not m:
+        fail('STYLE_ORDER nicht gefunden')
+    return [names.index(n.strip()) for n in m.group(1).split(',')]
+
+
+def style_preset(ino):
+    """STYLE_PRESET: je Stil Leuchtfarbe, Hintergrund, Helligkeit unbeleuchtet."""
+    m = re.search(r'STYLE_PRESET\[ST_COUNT\] = \{(.*?)\};', ino, re.S)
+    p = [[int(a, 16), int(b, 16), int(c)] for a, b, c in re.findall(r'\{0x(\w+), 0x(\w+), (\d+)\}', m.group(1) if m else '')]
+    if len(p) != 5:
+        fail('STYLE_PRESET nicht gefunden')
+    return p
+
+
 def defaults(ino):
     """Standardwerte aus struct Config und den #defines."""
     defs = dict(re.findall(r'#define\s+(\w+)\s+"([^"]*)"', ino))
@@ -160,6 +178,8 @@ def main():
         'flap': flap_font(read(FW, 'flapfont.h')),
         'defaults': defaults(ino),
         'ranges': ranges(ino),
+        'styleOrder': style_order(ino),
+        'stylePreset': style_preset(ino),
         'maxLen': int(re.search(r'#define\s+MAX_TEXT_LEN\s+(\d+)', ino).group(1)),
         'defines': {k: int(v) for k, v in re.findall(r'#define\s+(\w+_MS)\s+(\d+)', ino)},
         'boards': {'s2': board('st7735.h'), 's3': board('st7789_tdisplay_s3.h')},

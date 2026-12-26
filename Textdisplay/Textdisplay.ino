@@ -414,7 +414,7 @@ static void sendManual(bool en) {
 }
 
 // Bild des Displays fuer die Vorschau der Einstellungsseite: Breite, Hoehe, Merker (je uint16;
-// Bit 0: Anzeige gedreht, z. B. per BOOT-Taste),
+// Bit 0: Anzeige gedreht, Bit 1-3: Stil, beides z. B. per BOOT-Taste),
 // dann Laeufe gleicher Pixel als Paare Anzahl (uint16) / Farbe (RGB565 wie im Bildspeicher, High-Byte zuerst)
 static void handleScreen() {
   const int N = LCD_W * LCD_H;
@@ -424,7 +424,7 @@ static void handleScreen() {
   server.setContentLength(6 + 4 * runs);
   server.send(200, "application/octet-stream", "");
   uint8_t buf[1024];
-  uint16_t hd[3] = {LCD_W, LCD_H, (uint16_t)(cfg.flip ? 1 : 0)};
+  uint16_t hd[3] = {LCD_W, LCD_H, (uint16_t)((cfg.flip ? 1 : 0) | cfg.style << 1)};
   memcpy(buf, hd, 6);
   size_t n = 6;
   for (int i = 0; i < N;) {
@@ -842,18 +842,37 @@ static void pollSerial() {
 }
 
 // ---------------------------------------------------------------- BOOT-Taste
-// Einfacher Klick: Anzeige um 180 Grad drehen (wird gespeichert).
-// Doppelklick:     WLAN-Informationen als Lauftext ein-/ausblenden.
+// Einfacher Klick:   naechster Stil (mit seinen typischen Farben, wird gespeichert).
+// Doppelklick:       WLAN-Informationen als Lauftext ein-/ausblenden.
+// 1 s halten:        beim Loslassen Anzeige um 180 Grad drehen (wird gespeichert).
 // Lang halten (5 s): WLAN-Passwort des Hotspots zuruecksetzen (Hotspot wieder offen).
 //                  In den letzten 3 s zeigt das Display "3", "2", "1".
 
 #define DEBOUNCE_MS     30
 #define DOUBLECLICK_MS  400
-#define CLICK_MAX_MS    1000     // laenger gedrueckt = kein Klick
+#define CLICK_MAX_MS    500      // laenger gedrueckt = kein Klick
+#define ROTATE_MS       1000     // so lange halten fuer die Drehung (bis der Countdown beginnt)
 #define LONGPRESS_MS    5000     // so lange halten fuer Passwort-Reset
 #define COUNTDOWN_MS    3000     // Countdown in den letzten 3 Sekunden
 
+// Stile in der Reihenfolge ihrer Geschichte (wie die Auswahl der Einstellungsseite) und ihre typischen Farben
+static const uint8_t STYLE_ORDER[ST_COUNT] = {ST_FLAP, ST_VFD, ST_LED, ST_LCD, ST_MATRIX};
+struct StylePreset { uint32_t on, bg; int ghost; };
+static const StylePreset STYLE_PRESET[ST_COUNT] = {    // Index wie ST_...
+  {0xFF3010, 0x000000, 6}, {0x3CE6C8, 0x020807, 8}, {0x1E2620, 0xB4BCA8, 7}, {0xFF9A1A, 0x0A0604, 10}, {0xF2F2EE, 0x0E1014, 14}};
+
 static void onSingleClick() {
+  int i = 0;
+  while (i < ST_COUNT && STYLE_ORDER[i] != cfg.style) i++;
+  cfg.style = STYLE_ORDER[(i + 1) % ST_COUNT];
+  const StylePreset &p = STYLE_PRESET[cfg.style];
+  cfg.on = p.on; cfg.bg = p.bg; cfg.ghost = p.ghost;
+  applyConfig(true);
+  saveConfig();
+  Serial.printf(L("Taste: Stil %s\n", "Button: style %s\n"), STYLE_KEYS[cfg.style]);
+}
+
+static void onRotate() {
   cfg.flip = !cfg.flip;
   applyConfig(false);
   saveConfig();
@@ -893,12 +912,14 @@ static void pollButton() {
       longFired = false;
     } else {                              // Taste losgelassen
       countdownSec = 0;                   // Countdown (falls aktiv) abbrechen
-      if (!longFired && now - pressStart <= CLICK_MAX_MS) {
+      uint32_t held = now - pressStart;
+      if (!longFired && held <= CLICK_MAX_MS) {
         clicks++;
         firstRelease = now;
         if (clicks >= 2) { clicks = 0; onDoubleClick(); }
       } else {
         clicks = 0;
+        if (!longFired && held >= ROTATE_MS && held < LONGPRESS_MS - COUNTDOWN_MS) onRotate();
       }
     }
   }

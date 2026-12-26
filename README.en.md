@@ -78,7 +78,8 @@ The settings page is available in German and English (menu **☰** at the top le
 The switch applies to the whole device: messages on the display (e.g. Wi-Fi info) and the serial console follow (in the console: `/lang de` or `/lang en`).
 
 **BOOT button:**
-- **press once:** rotate the text by 180° (stays saved)
+- **press once briefly:** next style (split-flap → VFD → LED → LCD → dot matrix → split-flap), each with its typical colors; stays saved
+- **hold for about 1 second and release:** rotate the text by 180° (stays saved)
 - **press twice quickly (double click):** show the hotspot name, the password if set, and the IP addresses as scrolling text. Another double click hides the info again, otherwise it disappears after 30 seconds.
 - **hold for 5 seconds:** reset the hotspot's Wi-Fi password (hotspot without password again).
   During the last 3 seconds the display counts down 3 – 2 – 1; releasing earlier cancels. The hotspot

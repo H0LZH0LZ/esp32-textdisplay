@@ -78,7 +78,8 @@ Die Einstellungsseite gibt es auf Deutsch und Englisch (Menü **☰** oben links
 Die Umschaltung gilt fürs ganze Gerät: Meldungen auf dem Display (z. B. WLAN-Info) und die serielle Konsole wechseln mit (in der Konsole: `/lang de` bzw. `/lang en`).
 
 **BOOT-Taste:**
-- **einmal drücken:** Schrift um 180° drehen (bleibt gespeichert)
+- **einmal kurz drücken:** nächster Stil (Klappen → VFD → LED → LCD → Punktmatrix → Klappen), jeweils mit seinen typischen Farben; bleibt gespeichert
+- **etwa 1 Sekunde halten und loslassen:** Schrift um 180° drehen (bleibt gespeichert)
 - **zweimal schnell drücken (Doppelklick):** Hotspot-Name, ggf. Passwort und IP-Adressen als Lauftext anzeigen. Ein erneuter Doppelklick blendet die Info wieder aus, sonst verschwindet sie nach 30 Sekunden.
 - **5 Sekunden gedrückt halten:** WLAN-Passwort des Hotspots zurücksetzen (Hotspot wieder ohne Passwort).
   In den letzten 3 Sekunden zählt das Display 3 – 2 – 1 herunter, Loslassen vorher bricht ab. Name des Hotspots

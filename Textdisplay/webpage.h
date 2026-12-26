@@ -289,6 +289,7 @@ const ranges=['ghost','width','thick','slant','bright','speed','gap','fade'];
 function hex(n){return '#'+n.toString(16).padStart(6,'0')}
 function upd(){ranges.forEach(k=>document.getElementById('v_'+k).textContent=f[k].value)}
 // Stil: Bezeichnungen und passende Regler; beim Wechsel typische Farben des Vorbilds vorschlagen
+// wie STYLE_PRESET in der Firmware
 const STY={led:{on:'#ff3010',bg:'#000000',ghost:6},vfd:{on:'#3ce6c8',bg:'#020807',ghost:8},lcd:{on:'#1e2620',bg:'#b4bca8',ghost:7},
  matrix:{on:'#ff9a1a',bg:'#0a0604',ghost:10},flap:{on:'#f2f2ee',bg:'#0e1014',ghost:14}};
 function styleVis(){const st=f.style.value||'led',m=st==='matrix',k=st==='flap',seg=!m&&!k,lcdS=st==='lcd',show=(id,on)=>{$(id).style.display=on?'':'none'};
@@ -332,7 +333,7 @@ let saveT=null;
 function saveSoon(ms){clearTimeout(saveT);saveT=setTimeout(()=>{clearTimeout(timer);send(false)},ms)}
 f.addEventListener('input',e=>{
  if(e.target.name)dirty.add(e.target.name);
- if(e.target.name==='style'){const p=STY[f.style.value];f.on.value=p.on;f.bg.value=p.bg;f.ghost.value=p.ghost;['on','bg','ghost'].forEach(k=>dirty.add(k));styleVis()}
+ if(e.target.name==='style'){if(cfgc)cfgc.style=f.style.value;const p=STY[f.style.value];f.on.value=p.on;f.bg.value=p.bg;f.ghost.value=p.ghost;['on','bg','ghost'].forEach(k=>dirty.add(k));styleVis()}
  upd();rowsVis();clearTimeout(timer);timer=setTimeout(()=>send(true),250);saveSoon(1500)});
 f.addEventListener('submit',e=>{e.preventDefault();saveSoon(0)});
 // ---- WLAN: gespeicherte Netze, Suche, Name im Netz, Hotspot
@@ -394,6 +395,8 @@ function scr(){if(document.hidden){setTimeout(scr,1000);return}
    for(;n>0&&p<W*H;n--,p++){d[p*4]=r;d[p*4+1]=g;d[p*4+2]=bl;d[p*4+3]=255}}
   lx.putImageData(im,0,0);
   if(!dirty.has('flip'))f.flip.checked=fl;   // Drehung per BOOT-Taste uebernehmen
+  const st=['led','vfd','lcd','matrix','flap'][v.getUint16(4,true)>>1&7];   // Stil per BOOT-Taste: Farben neu holen
+  if(cfgc&&cfgc.style&&st&&st!==cfgc.style&&!dirty.size){cfgc.style=st;load()}
   lcd.style.transform=cfgc&&fl!==cfgc.flip0?'rotate(180deg)':'';lcd.style.filter='brightness('+f.bright.value/100+')';
   setTimeout(scr,150)}).catch(e=>{if(e!==0)setTimeout(scr,2000)})}
 setLang(lang,true);

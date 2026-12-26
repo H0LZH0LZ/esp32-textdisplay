@@ -590,7 +590,7 @@
   }
 
   // ------------------------------------------------------------ BOOT-Taste (pollButton)
-  const BT = { CLICK_MAX_MS: 400, DOUBLECLICK_MS: 400, LONGPRESS_MS: 5000, COUNTDOWN_MS: 3000 };
+  const BT = { CLICK_MAX_MS: 500, DOUBLECLICK_MS: 400, ROTATE_MS: 1000, LONGPRESS_MS: 5000, COUNTDOWN_MS: 3000 };
   for (const k in BT) if (D.defines[k]) BT[k] = D.defines[k];
   const btn = { down: false, pressStart: 0, longFired: false, clicks: 0, firstRelease: 0 };
   function bootPress(down) {
@@ -600,10 +600,14 @@
     btn.down = down;
     if (down) { btn.pressStart = now; btn.longFired = false; return; }
     countdownSec = 0;
-    if (!btn.longFired && now - btn.pressStart <= BT.CLICK_MAX_MS) {
+    const held = now - btn.pressStart;
+    if (!btn.longFired && held <= BT.CLICK_MAX_MS) {
       btn.clicks++; btn.firstRelease = now;
       if (btn.clicks >= 2) { btn.clicks = 0; onDoubleClick(); }
-    } else btn.clicks = 0;
+    } else {
+      btn.clicks = 0;
+      if (!btn.longFired && held >= BT.ROTATE_MS && held < BT.LONGPRESS_MS - BT.COUNTDOWN_MS) onRotate();
+    }
   }
   function pollButton() {
     const now = millis();
@@ -614,7 +618,15 @@
     }
     if (btn.clicks === 1 && !btn.down && now - btn.firstRelease > BT.DOUBLECLICK_MS) { btn.clicks = 0; onSingleClick(); }
   }
-  function onSingleClick() { cfg.flip = !cfg.flip; applyConfig(false); saveConfig(); log(T('BOOT 1×: Anzeige gedreht', 'BOOT 1×: display rotated')); }
+  // Stile in der Reihenfolge ihrer Geschichte, mit ihren typischen Farben (STYLE_ORDER/STYLE_PRESET der Firmware)
+  const STYLE_NAMES = { de: ['LED', 'VFD', 'LCD', 'Punktmatrix', 'Klappen'], en: ['LED', 'VFD', 'LCD', 'dot matrix', 'split-flap'] };
+  function onSingleClick() {
+    const i = D.styleOrder.indexOf(cfg.style), st = D.styleOrder[(i + 1) % D.styleOrder.length], p = D.stylePreset[st];
+    cfg.style = st; cfg.on = p[0]; cfg.bg = p[1]; cfg.ghost = p[2];
+    applyConfig(true); saveConfig(); loadPage();
+    log(T('BOOT 1×: Stil ' + STYLE_NAMES.de[st], 'BOOT 1×: style ' + STYLE_NAMES.en[st]));
+  }
+  function onRotate() { cfg.flip = !cfg.flip; applyConfig(false); saveConfig(); loadPage(); log(T('BOOT 1 s: Anzeige gedreht', 'BOOT 1 s: display rotated')); }
   function onDoubleClick() {
     if (overlayUntil) { overlayUntil = 0; scrollPos = 0; }
     else showOverlay(networkInfo(), 30000);
