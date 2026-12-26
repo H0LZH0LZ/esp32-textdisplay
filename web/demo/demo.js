@@ -557,7 +557,8 @@
   const FOUND = [['FRITZ!Box Demo', -52, 0], ['Werkstatt', -67, 0], ['Gast', -74, 1]];
   function getStatus() {
     const on = nets().length > 0, host = cfg.host || 'textdisplay';
-    return JSON.stringify({ base: host, host: host + '-1', boards: [], online: +on, ssid: cfg.ssid, ip: on ? STA_IP : '', rssi: on ? -52 : 0, nets: nets() });
+    return JSON.stringify({ base: host, host: host + '-1', boards: [], online: +on, ssid: cfg.ssid, ip: on ? STA_IP : '', rssi: on ? -52 : 0, nets: nets(),
+      board: BOARDS[boardKey].name, v: 'Demo', apssid: cfg.apSsid, apip: AP_IP, heap: 176, up: Math.floor(millis() / 1000) });
   }
   function scan(poll) {
     if (!poll) scanAt = Date.now();
@@ -614,6 +615,12 @@
         else if (path === '/api/defaults' && method === 'POST') resolve(postDefaults());
         else if (path === '/api/time' && method === 'POST') resolve(postTime(a));
         else if (path === '/api/status') resolve(reply(200, getStatus(), 'application/json'));
+        else if (path === '/api/log') resolve(reply(200, lines.join('\n') + '\n'));
+        else if (path === '/api/restart') { restart(800); resolve(code('ok')); }
+        else if (path === '/api/reset') {
+          try { localStorage.removeItem(SAVE_KEY + 'cfg'); } catch (e) {}
+          saved = defaults(); clampSaved(); restart(800); setTimeout(loadPage, 2600); resolve(code('ok'));
+        }
         else if (path === '/api/scan') resolve(reply(200, scan(/\?poll/.test(url)), 'application/json'));
         else if (path === '/api/wifi' && method === 'POST') resolve(postWifi(a));
         else if (path === '/api/wifi/delete' && method === 'POST') resolve(deleteWifi(a));
@@ -628,7 +635,9 @@
   // ------------------------------------------------------------ Seite
   const $ = id => document.getElementById(id);
   const T = (de, en) => document.documentElement.lang === 'en' ? en : de;
+  const lines = ['+0 s  Textdisplay (Demo)'];         // für den Abschnitt Protokoll
   function log(msg) {
+    lines.push('+' + Math.floor(millis() / 1000) + ' s  ' + msg); if (lines.length > 40) lines.shift();
     const el = $('evt');
     if (!el) return;
     el.textContent = msg;

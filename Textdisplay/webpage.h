@@ -95,6 +95,9 @@ h2.coll:has(#allBtn){padding-right:84px}h2.coll:has(#allBtn:hover)::before{backg
 .pcb{display:flex;gap:8px;padding:8px;background:#15161a;border-radius:8px;box-shadow:inset 0 0 0 1px #2a2c33}
 .bezel{flex:1;min-width:0;aspect-ratio:2/1;max-height:min(24vh,190px);padding:6px;background:#050505;border-radius:var(--rad);box-shadow:inset 0 0 0 1px #222}
 #lcd{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;transition:filter .2s}
+.srow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.srow:last-child{border-bottom:0}
+.srow .v{max-width:60%;text-align:right;font-weight:600;overflow-wrap:anywhere}
+#log{max-height:300px;overflow:auto;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .nl{list-style:none;margin:0;padding:0}.nl li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
 .nl button{flex:none;width:auto;margin:0}.nl .tap{cursor:pointer}#wstat{margin:10px 0 0}form form,section>form{margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
 </style></head><body>
@@ -104,9 +107,10 @@ h2.coll:has(#allBtn){padding-right:84px}h2.coll:has(#allBtn:hover)::before{backg
 <label>Sprache / Language<select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label>Darstellung / Appearance<select id="themeSel"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
 <h3 data-i="secs">Abschnitte</h3>
-<a href="#s_text" data-i="txt">Text</a><a href="#s_clock" data-i="clock">Uhrzeit</a><a href="#s_look" data-i="look">Aussehen</a><a href="#s_scroll" data-i="scroll">Lauftext</a><a href="#s_wifi" data-i="wifi">WLAN</a>
+<a href="#s_text" data-i="txt">Text</a><a href="#s_clock" data-i="clock">Uhrzeit</a><a href="#s_look" data-i="look">Aussehen</a><a href="#s_scroll" data-i="scroll">Lauftext</a><a href="#s_wifi" data-i="wifi">WLAN</a><a href="#s_status">Status</a><a href="#s_logt" data-i="s_logt">Protokoll</a><a href="#s_reset" data-i="s_reset">Zurücksetzen</a>
 <h3 data-i="help">Hilfe</h3>
 <a id="manual" href="Anleitung-A4.pdf" target="_blank" data-i="manual">Anleitung (PDF) ↗</a>
+<a id="proj" href="https://h0lzh0lz.github.io/esp32-textdisplay/" target="_blank" rel="noopener" data-i="proj">Projektseite ↗</a>
 </nav>
 <div id="shade"></div>
 <main>
@@ -193,12 +197,20 @@ Sonst wird sie beim Öffnen dieser Seite vom Handy übernommen und läuft danach
 <button type="submit" class="sec" data-i="hsave">Hotspot speichern</button>
 </form>
 </section>
-<div class="act">
-<div id="msg"></div>
-<button type="button" class="sec" id="defaults" data-i="defaults">Standardeinstellungen wiederherstellen</button>
+<h2 id="s_status">Status</h2>
+<section class="card" id="status"></section>
+
+<h2 id="s_logt" data-i="s_logt">Protokoll</h2>
+<section class="card"><pre id="log" tabindex="0"></pre></section>
+
+<h2 id="s_reset" data-i="s_reset">Zurücksetzen</h2>
+<section class="card">
+<button type="button" class="sec" id="defaults" data-i="defaults">Einstellungen auf Standard</button>
 <small data-i="h_defaults">Setzt Farben, Schrift, Helligkeit, Lauftext und Drehung zurück. Text und WLAN bleiben erhalten.</small>
-</div>
-<small id="info"></small>
+<button type="button" class="sec" id="restartBtn" data-i="rst">Neu starten</button>
+<button type="button" class="sec" id="facBtn" data-i="fac">Alles löschen, auch das WLAN</button>
+</section>
+<div id="msg"></div>
 </main>
 <footer>© Christian Holz</footer>
 <script>
@@ -212,7 +224,7 @@ rows:'Rows<span class="ck"> (with the clock: the date below)</span>',r1:'1 row',
 h_chars:'With the clock: from 6 characters with seconds and year (MM/DD/YY).',
 width:'Character width (% of height)',thick:'Stroke thickness (% of height)',slant:'Slant (%)',bright:'Brightness (%)',
 scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',fade:'Cross-fade per step (ms, 0 = off)',
-flip:'Rotate the display by 180°',defaults:'Restore default settings',
+flip:'Rotate the display by 180°',s_logt:'Log',s_reset:'Reset',proj:'Project page ↗',rst:'Restart',fac:'Delete everything, including Wi-Fi',defaults:'Settings to defaults',
 h_defaults:'Resets colors, font, brightness, scrolling and rotation. Text and Wi-Fi are kept.',
 wifi:'Wi-Fi',h_wifi:'Optional: existing Wi-Fi networks (e.g. at home) the display also connects to. It is then reachable there at <b>http://textdisplay.local</b>. The hotspot stays on.',nets:'Saved networks',scan:'Search networks',h_pass:'Leave empty for open networks. Up to 8 networks, the display uses the strongest.',
 host:'Name in the network',h_host:'Letters, digits and hyphens. Several boards on the same network number themselves: the first is called …-1.local, the next -2. The first one also answers to the name without a number.',save:'Save',hsave:'Save hotspot',
@@ -277,7 +289,7 @@ function setLang(l,keep){lang=l==='en'?'en':'de';document.documentElement.lang=l
  document.querySelectorAll('[data-p]').forEach(e=>{if(e._de===undefined)e._de=e.placeholder;e.placeholder=lang==='en'?EN[e.dataset.p]:e._de});
  $('manual').href=lang==='en'?'Anleitung-A4-EN.pdf':'Anleitung-A4.pdf';
  langSel.value=lang;const o=themeSel.options;o[0].text=T('Automatisch','Automatic');o[1].text=T('Hell','Light');o[2].text=T('Dunkel','Dark');
- allLbl();if(typeof f!=='undefined'){rowsVis();tshow();info();}}
+ allLbl();if(typeof f!=='undefined'){rowsVis();tshow();wstatus();}}
 langSel.addEventListener('change',()=>{chosen=true;setLang(langSel.value);devLang()});
 // Darstellung: Automatisch / Hell / Dunkel (gleicher Speicher wie Demo und Projektseite)
 function thmSel(){let t='auto';try{t=localStorage.getItem('textdisplay.theme')||'auto'}catch(e){}themeSel.value=t==='light'||t==='dark'?t:'auto'}
@@ -327,6 +339,11 @@ async function wstatus(){let s;try{s=await(await fetch('/api/status')).json()}ca
  $('wstat').innerHTML=(s.online?T('Verbunden mit ','Connected to ')+'<b>'+esc(s.ssid)+'</b> ('+s.rssi+' dBm)<br>http://'+esc(s.host)+'.local<br>http://'+esc(s.ip):T('Mit keinem Netz verbunden','Not connected to a network'))
   +(s.boards.length?'<br>'+T('Weitere Boards: ','Other boards: ')+s.boards.map(b=>'<a href="http://'+esc(b[1])+'/">'+esc(b[0])+'</a>').join(', '):'');
  if(document.activeElement!==$('host'))$('host').value=s.base;
+ const R=[],row=(k,v)=>R.push('<div class="srow"><div>'+k+'</div><div class="v">'+v+'</div></div>'),d=Math.floor(s.up/86400),hh=Math.floor(s.up/3600)%24,mm=Math.floor(s.up/60)%60;
+ row(T('Board','Board'),esc(s.board));row(T('Heimnetz','Home network'),s.online?esc(s.ssid)+' ('+s.rssi+' dBm)':T('nicht verbunden','not connected'));
+ if(s.online)row(T('Adresse','Address'),esc(s.host)+'.local<br>'+esc(s.ip));row('Hotspot',esc(s.apssid)+'<br>'+esc(s.apip));
+ row(T('Freier Speicher','Free memory'),s.heap+' KB');row(T('Laufzeit','Uptime'),(d?d+T(' T. ',' d '):'')+hh+T(' Std. ',' h ')+mm+T(' Min.',' min'));row('Firmware',esc(s.v));$('status').innerHTML=R.join('');
+ try{const l=$('log'),end=l.scrollTop+l.clientHeight>=l.scrollHeight-4,t=await(await fetch('/api/log')).text();if(l.textContent!==t){l.textContent=t;if(end)l.scrollTop=l.scrollHeight}}catch(e){}
  const u=$('nets');u.innerHTML=s.nets.length?'':'<li>'+T('Noch keins','None yet')+'</li>';
  s.nets.forEach(n=>{const l=document.createElement('li'),b=document.createElement('button');l.append(n);b.type='button';b.className='sec';b.textContent=T('Löschen','Delete');
   b.onclick=()=>{if(confirm(T('„'+n+'“ löschen?','Delete “'+n+'”?')))wpost('/api/wifi/delete',{ssid:n})};l.append(b);u.append(l)})}
@@ -339,6 +356,8 @@ w.addEventListener('submit',async e=>{e.preventDefault();if(await wpost('/api/wi
 $('nf').addEventListener('submit',e=>{e.preventDefault();$('host').blur();wpost('/api/host',{name:$('host').value.trim()})});
 h.addEventListener('submit',async e=>{e.preventDefault();if(await wpost('/api/hotspot',new FormData(h))){h.appass.value='';load()}});
 wstatus();setInterval(wstatus,5000);
+$('restartBtn').addEventListener('click',async()=>{if(await wpost('/api/restart',{}))note(true,T('Startet neu …','Restarting …'))});
+$('facBtn').addEventListener('click',async()=>{if(confirm(T('Wirklich alles löschen, auch Text und WLAN?','Really delete everything, including text and Wi-Fi?'))&&await wpost('/api/reset',{}))note(true,T('Gelöscht, startet neu …','Deleted, restarting …'))});
 document.getElementById('defaults').addEventListener('click',async()=>{
  if(!confirm(T('Alle Darstellungs-Einstellungen auf Standard zurücksetzen?','Reset all display settings to defaults?')))return;
  clearTimeout(saveT);clearTimeout(timer);dirty.clear();   // ausstehendes Speichern wuerde den Standard ueberschreiben
@@ -357,6 +376,7 @@ async function tsync(){const r=await fetch('/api/time',{method:'POST',body:new U
  if(r.ok){dev=Date.now()/1000;devAt=Date.now();src='manual';tshow();}}
 document.getElementById('tsync').addEventListener('click',tsync);
 setInterval(tshow,1000);
+let cfgc=null;                                  // zuletzt gelesene Einstellungen, fuer die Drehung der Vorschau
 function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
  f.text.value=c.text;f.text2.value=c.text2||'';f.rows.value=c.rows;rowsVis();
  // nur so viele Zeichen anbieten, wie das Board kann (kleines Display: 6, T-Display-S3: 8)
@@ -370,13 +390,10 @@ function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
  document.documentElement.classList.toggle('noclock',c.hasclock===false);   // Board ohne Uhrzeit
  if(c.hasclock!==false&&c.tsrc!=='ntp'&&!synced){synced=true;tsync();}
  if(document.activeElement!==h.apssid)h.apssid.value=c.apssid;h.apopen.checked=c.apopen;pwVis();
-  cfgc=c;info();
+  cfgc=c;
  // Geraet ohne Sprache: Sprache dieser Seite uebernehmen; sonst ohne eigene Wahl die des Geraets zeigen
  if(!c.lang)devLang();else if(!chosen&&c.lang!==lang)setLang(c.lang,true);
  upd();});}
-let cfgc=null;
-function info(){const c=cfgc;if(!c)return;
- document.getElementById('info').textContent=c.board+' · Hotspot: '+c.apssid+' ('+c.apip+')'+(c.staip?T(' · WLAN-IP: ',' · Wi-Fi IP: ')+c.staip:'');}
 // Vorschau: Bild des Displays vom Geraet (/api/screen: Breite, Hoehe, Drehung, dann Paare Anzahl/Farbe RGB565)
 const lcd=$('lcd'),lx=lcd.getContext('2d'),pcb=$('display');
 if(window.ResizeObserver)new ResizeObserver(()=>doc.style.setProperty('--stick',pcb.offsetHeight+'px')).observe(pcb);

@@ -73,7 +73,7 @@ After flashing press **RESET** once (on the T-Display-S3 the button is called **
    saved automatically.
 4. Optionally an existing Wi-Fi network (e.g. at home) can be entered in the *Wi-Fi* section. The display is then also
    reachable at **http://textdisplay.local** (or its IP address).
-   Several boards on the same network number themselves: the first is called `textdisplay-1.local`, the second `textdisplay-2.local`. The first one also answers to `textdisplay.local`.
+   Several boards on the same network number themselves: the first is called `textdisplay-1.local`, the second `textdisplay-2.local`. The first one also answers to `textdisplay.local`. Under **Status**, **Log** and **Reset** you see the connection and the messages of the board, restart it or delete everything.
 
 The settings page is available in German and English (menu **☰** at the top left: language, light/dark appearance and the sections, which collapse one by one or all at once); until you choose, it follows the language of your phone. At the top a live preview of the display stays in place while scrolling. Under **Help** in the menu the quick guide can be downloaded as a PDF; it is part of the firmware, so this also works without internet (when built with the Arduino IDE the link points to the project page).
 The switch applies to the whole device: messages on the display (e.g. Wi-Fi info) and the serial console follow (in the console: `/lang de` or `/lang en`).

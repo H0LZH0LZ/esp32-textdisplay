@@ -117,7 +117,6 @@ def demo_page(data_js, demo_js):
         ('<title>Textdisplay</title>', '<title>Textdisplay – Demo</title>', None),
         ('<span>Textdisplay</span>', P['badge'], 'after'),
         ('<a href="#s_text"', P['navtop'], 'before'),
-        ('</nav>', P['navend'], 'before'),
         ('</canvas></div>', P['hw'], 'after'),
         ('<form id="f">', P['banner'] + '\n', 'before'),
         ('<form id="f">', P['board'] + '\n', 'before'),

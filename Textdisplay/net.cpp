@@ -3,6 +3,7 @@
 #include <DNSServer.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include "log.h"
 #include "names.h"
 
 namespace net {
@@ -61,7 +62,7 @@ void joinNext(uint32_t now) {
   }
   const Net& n = nets[order[orderPos++]];
   state = State::Join;
-  Serial.printf(english ? "Connecting to \"%s\"\n" : "Verbinde mit \"%s\"\n", n.ssid.c_str());
+  logbook::add(english ? "Connecting to \"%s\"" : "Verbinde mit \"%s\"", n.ssid.c_str());
   WiFi.begin(n.ssid.c_str(), n.pass.length() ? n.pass.c_str() : nullptr);
 }
 
@@ -107,6 +108,7 @@ void setHotspot(const String& name, const String& pass) {
   apPassword = pass;
   dns.stop();
   WiFi.softAP(apName.c_str(), apPassword.length() >= 8 ? apPassword.c_str() : nullptr);
+  logbook::add("Hotspot \"%s\", http://%s", apName.c_str(), WiFi.softAPIP().toString().c_str());
   dns.start(53, "*", WiFi.softAPIP());      // alle Namen führen im Hotspot auf diese Seite
 }
 
@@ -147,14 +149,14 @@ void loop(uint32_t now) {
       if (connected) {
         state = State::Online;
         since = now;
-        Serial.printf(english ? "Connected: http://%s.local or http://%s\n" : "Verbunden: http://%s.local oder http://%s\n", names::host().c_str(), WiFi.localIP().toString().c_str());
+        logbook::add(english ? "Connected: http://%s.local or http://%s" : "Verbunden: http://%s.local oder http://%s", names::host().c_str(), WiFi.localIP().toString().c_str());
       } else if (now - since > JOIN_MS) {
         joinNext(now);
       }
       break;
     case State::Online:
       if (connected) since = now;
-      else if (now - since > LOST_MS) reconnect();
+      else if (now - since > LOST_MS) { logbook::add(english ? "Wi-Fi lost" : "WLAN verloren"); reconnect(); }
       break;
     case State::Idle:                     // Hotspot: nicht stören, solange jemand verbunden ist
       if (netCount && now - since > RETRY_MS && !WiFi.softAPgetStationNum()) reconnect();

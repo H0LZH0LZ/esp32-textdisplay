@@ -69,7 +69,7 @@ ist sofort auf dem Display zu sehen, gespeichert wird automatisch.
 - **Lauftext:** Geschwindigkeit, Anzahl der Leerstellen, bevor der Text von vorn beginnt, und
   Überblendung zwischen den Schritten (0 = aus)
 
-Mit **Standardeinstellungen wiederherstellen** (ganz unten) werden alle diese
+Mit **Einstellungen auf Standard** (unter **Zurücksetzen**) werden alle diese
 Einstellungen auf den Auslieferungszustand zurückgesetzt. Text und WLAN bleiben dabei erhalten.
 
 ## WLAN-Passwort (optional)

@@ -71,7 +71,7 @@ Nach dem Flashen einmal **RESET** drücken (beim T-Display-S3 heißt die Taste *
    automatisch gespeichert.
 4. Optional kann im Abschnitt *WLAN* ein vorhandenes WLAN (z. B. zu Hause) eingetragen werden. Das Display ist dann
    zusätzlich unter **http://textdisplay.local** (bzw. seiner IP-Adresse) erreichbar.
-   Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt `textdisplay-1.local`, das zweite `textdisplay-2.local`. Auf `textdisplay.local` hört das erste.
+   Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt `textdisplay-1.local`, das zweite `textdisplay-2.local`. Auf `textdisplay.local` hört das erste. Unter **Status**, **Protokoll** und **Zurücksetzen** siehst du Verbindung und Meldungen des Boards, startest es neu oder löschst alles.
 
 Die Einstellungsseite gibt es auf Deutsch und Englisch (Menü **☰** oben links: Sprache, Darstellung hell/dunkel und die Abschnitte, die sich einzeln oder alle zusammen einklappen lassen); bis zur Auswahl folgt sie der Sprache des Handys. Oben steht eine Live-Vorschau des Displays, die beim Scrollen stehen bleibt. Im Menü unter **Hilfe** lässt sich die Kurzanleitung als PDF herunterladen; sie ist in der Firmware enthalten und klappt daher auch ohne Internet (beim Bauen mit der Arduino IDE verweist der Link auf die Projektseite).
 Die Umschaltung gilt fürs ganze Gerät: Meldungen auf dem Display (z. B. WLAN-Info) und die serielle Konsole wechseln mit (in der Konsole: `/lang de` bzw. `/lang en`).

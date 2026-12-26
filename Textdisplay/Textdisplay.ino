@@ -17,6 +17,7 @@
 
 #include "display.h"
 #include "seg16.h"
+#include "log.h"
 #include "names.h"
 #include "net.h"
 #include "webpage.h"
@@ -552,7 +553,14 @@ static void resetLookToDefaults() {
   cfg = d;
   applyConfig(true);
   saveConfig();
-  Serial.println(L("Darstellung auf Standard zurueckgesetzt (Text und WLAN unveraendert)", "Look reset to defaults (text and Wi-Fi unchanged)"));
+  logbook::add(L("Darstellung auf Standard zurueckgesetzt (Text und WLAN unveraendert)", "Look reset to defaults (text and Wi-Fi unchanged)"));
+}
+
+// Alles vergessen: Text, Darstellung, WLANs, Hotspot und Namen. Danach neu starten.
+static void factoryErase() {
+  prefs.begin("textdisplay", false); prefs.clear(); prefs.end();
+  net::clear();
+  names::erase();
 }
 
 static void handlePostDefaults() {
@@ -583,6 +591,8 @@ static void onNtpSync(struct timeval *) {
   timeSource = TIME_NTP;
 }
 
+static uint32_t restartAt = 0;                   // Neustart über die Seite
+static bool eraseAll = false;
 static uint32_t reconnectAt = 0, hotspotAt = 0;   // erst antworten, dann verbinden bzw. den Hotspot neu starten
 
 static void sendJson(const String &j) {
@@ -594,7 +604,9 @@ static void result(const char *code) { sendJson(String("{\"r\":\"") + code + "\"
 static void handleStatus() {
   const bool on = net::online();
   String j = "{" + names::json() + ",\"online\":" + (on ? 1 : 0) + ",\"ssid\":\"" + jsonEscape(on ? WiFi.SSID() : String()) +
-             "\",\"ip\":\"" + (on ? WiFi.localIP().toString() : String()) + "\",\"rssi\":" + (on ? int(WiFi.RSSI()) : 0) + ",\"nets\":[";
+             "\",\"ip\":\"" + (on ? WiFi.localIP().toString() : String()) + "\",\"rssi\":" + (on ? int(WiFi.RSSI()) : 0) +
+             ",\"board\":\"" BOARD_NAME "\",\"v\":\"" FIRMWARE_VERSION "\",\"apssid\":\"" + jsonEscape(cfg.apSsid) + "\",\"apip\":\"" + WiFi.softAPIP().toString() +
+             "\",\"heap\":" + ESP.getFreeHeap() / 1024 + ",\"up\":" + millis() / 1000 + ",\"nets\":[";
   for (int i = 0; i < net::count(); i++) j += (i ? ",\"" : "\"") + jsonEscape(net::ssid(i)) + "\"";
   sendJson(j + "]}");
 }
@@ -698,6 +710,12 @@ static void setupNetwork() {
   server.on("/api/config", HTTP_POST, handlePostConfig);
   server.on("/api/status", HTTP_GET, handleStatus);
   server.on("/api/scan", HTTP_GET, handleScan);
+  server.on("/api/log", HTTP_GET, [] {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "text/plain; charset=utf-8", logbook::text());
+  });
+  server.on("/api/restart", HTTP_POST, [] { result("ok"); restartAt = (millis() + 800) | 1; });
+  server.on("/api/reset", HTTP_POST, [] { result("ok"); eraseAll = true; restartAt = (millis() + 800) | 1; });
   server.on("/api/wifi", HTTP_POST, handlePostWifi);
   server.on("/api/wifi/delete", HTTP_POST, handleDeleteWifi);
   server.on("/api/hotspot", HTTP_POST, handlePostHotspot);
@@ -923,9 +941,7 @@ static void handleCommand(String line) {
   else if (cmd == "info" && none) { printInfo(); return; }
   else if (cmd == "defaults" && none) { resetLookToDefaults(); return; }
   else if (cmd == "reset" && none) {
-    prefs.begin("textdisplay", false); prefs.clear(); prefs.end();
-    net::clear();
-    names::erase();
+    factoryErase();
     Serial.println(L("Werkseinstellungen geladen, starte neu ...", "Factory settings loaded, restarting ..."));
     delay(300);
     ESP.restart();
@@ -1039,6 +1055,7 @@ static void pollButton() {
 
 void setup() {
   Serial.begin(115200);
+  logbook::begin();
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   loadConfig();
   lcd.begin();
@@ -1054,6 +1071,7 @@ void setup() {
 void loop() {
   net::loop(millis());
   server.handleClient();
+  if (restartAt && int32_t(millis() - restartAt) >= 0) { if (eraseAll) factoryErase(); ESP.restart(); }
   if (reconnectAt && int32_t(millis() - reconnectAt) >= 0) { reconnectAt = 0; net::reconnect(); }
   if (hotspotAt && int32_t(millis() - hotspotAt) >= 0) { hotspotAt = 0; net::setHotspot(cfg.apSsid, cfg.apPass); }
   pollSerial();
