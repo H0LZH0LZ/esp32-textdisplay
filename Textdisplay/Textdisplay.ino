@@ -44,6 +44,9 @@
 #define STR(x) STR_(x)
 #define CHARS_MAX_STR STR(CHARS_MAX)
 
+// Steht vor der ersten Funktion, sonst findet die Arduino IDE den Typ nicht (sie setzt dort ihre Prototypen ein)
+enum TimeSource { TIME_NONE, TIME_NTP, TIME_MANUAL };
+
 struct Config {
   String text = DEFAULT_TEXT;  // Text (zweizeilig: obere Zeile)
   String text2;                // zweizeilig: Text der unteren Zeile
@@ -86,7 +89,6 @@ static String rowText[2];      // zweizeilig: umgewandelter Text je Zeile
 static int rowGapPx = 0;       // Abstand zwischen den beiden Zeilen
 static uint32_t lastFrame = 0;
 // Herkunft der Uhrzeit: keine, per NTP aus dem Internet oder vom Handy/Browser uebernommen
-enum TimeSource { TIME_NONE, TIME_NTP, TIME_MANUAL };
 static volatile TimeSource timeSource = TIME_NONE;
 static bool restartPending = false;
 static uint32_t restartAt = 0;

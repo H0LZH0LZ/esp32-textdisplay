@@ -1,0 +1,17 @@
+# CLAUDE.md – esp32-textdisplay
+
+Text oder Uhrzeit als 16-Segment-Anzeige auf kleinen ESP32-Boards. Aufbau, Bedienung und Technik stehen in [`README.md`](README.md).
+
+## Zusammenarbeit
+- Antworte auf Deutsch und eher knapp. Commit-Texte auf Deutsch.
+- Jede inhaltliche Änderung in beiden Sprachen: `README.md` und `README.en.md`, Projektseite, Demo.
+- Schreibe nie „am Gerät getestet“, bevor der Nutzer es bestätigt hat.
+
+## Projektseite (gilt für alle ESP-Projekte)
+- **Links & Dokumente** in fester Reihenfolge: Demo, GitHub, Schnellstart (PDF), „Installieren“ (Im Browser, Arduino IDE, PlatformIO), „Vorbilder und Quellen“. Die Demo steht nur dort als Kachel, kein eigener Knopf.
+- **Drei Lademöglichkeiten** immer anbieten, in README und Projektseite: im Browser, Arduino IDE, PlatformIO.
+
+## Version (gilt für alle ESP-Projekte)
+- `tools/version.py` zählt die letzte Stelle mit jedem Commit an Code oder Webseite selbst hoch. **Nicht von Hand erhöhen.**
+- Nur für größere Schritte die Grundversion `FIRMWARE_VERSION` in `Textdisplay/Textdisplay.ino` setzen, letzte Stelle dabei `0` (neue Funktion: `1.3.0`, großer Umbau: `2.0.0`).
+- Commits des automatischen Baus enthalten „neu gebaut“ und zählen nicht. Diese Worte sonst in keiner Commit-Nachricht verwenden.
