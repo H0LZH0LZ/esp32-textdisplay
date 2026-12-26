@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Textdisplay</title>
-<meta name="description" content="Textdisplay: Firmware für ESP32-S2- und ESP32-S3-Boards mit kleinem LCD. Zeigt Text oder Uhrzeit im Stil einer 16-Segment-Anzeige.">
+<meta name="description" content="Textdisplay: Firmware für ESP32-S2- und ESP32-S3-Boards mit kleinem LCD. Zeigt Text im Stil einer 16-Segment-Anzeige.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23b23a26'/%3E%3Cpath fill='%23fff' d='M7 6h18l-2 3H9zM14.5 10h3v6.5h-3zM14.5 17.5h3V26h-3z'/%3E%3C/svg%3E">
 <script>
 // Kopf-Skript: Darstellung, Sprache und Menüzustand vor dem ersten Zeichnen setzen
@@ -291,10 +291,8 @@ footer.copy { text-align: center; font-size: 12px; color: var(--mute); opacity: 
   <a class="subnav" data-l="en" href="#kap2-1-en">Connect your phone</a>
   <a class="subnav" data-l="de" href="#kap2-2">Einstellungsseite</a>
   <a class="subnav" data-l="en" href="#kap2-2-en">Settings page</a>
-  <a class="subnav" data-l="de" href="#kap2-3">Uhrzeit</a>
-  <a class="subnav" data-l="en" href="#kap2-3-en">Clock</a>
-  <a class="subnav" data-l="de" href="#kap2-4">BOOT-Taste</a>
-  <a class="subnav" data-l="en" href="#kap2-4-en">BOOT button</a>
+  <a class="subnav" data-l="de" href="#kap2-3">BOOT-Taste</a>
+  <a class="subnav" data-l="en" href="#kap2-3-en">BOOT button</a>
 
   <a href="#kap3"><span data-l="de">Einstellungen</span><span data-l="en">Settings</span></a>
   <a class="subnav" data-l="de" href="#kap3-1">Darstellung</a>
@@ -332,12 +330,12 @@ footer.copy { text-align: center; font-size: 12px; color: var(--mute); opacity: 
   <section class="intro">
     <div class="hero">
       <div class="shot"><img src="display.png" width="960" height="510" alt="Display mit dem Text HALLO als 16-Segment-Anzeige / Display showing the text HALLO as a 16-segment display"></div>
-      <p class="ht" data-l="de">Text oder Uhrzeit als 16-Segment-Anzeige</p>
-      <p class="ht" data-l="en">Text or time as a 16-segment display</p>
+      <p class="ht" data-l="de">Text als 16-Segment-Anzeige</p>
+      <p class="ht" data-l="en">Text as a 16-segment display</p>
       <p data-l="de">Firmware für kleine ESP32-Boards mit LCD. Der Text wird mit dem Handy eingestellt, ohne App und ohne Internet.
-        Lange Texte laufen Zeichen für Zeichen durch wie bei einer echten Segmentanzeige, ein- oder zweizeilig. Auf Wunsch zeigt das Display stattdessen die Uhrzeit, zweizeilig mit Datum.</p>
+        Lange Texte laufen Zeichen für Zeichen durch wie bei einer echten Segmentanzeige, ein- oder zweizeilig.</p>
       <p data-l="en">Firmware for small ESP32 boards with an LCD. You set the text from your phone, without an app and without internet.
-        Long texts step through character by character like on a real segment display, in one or two rows. Optionally the display shows the time instead, with two rows including the date.</p>
+        Long texts step through character by character like on a real segment display, in one or two rows.</p>
     </div>
   </section>
 </div>
@@ -448,21 +446,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         Ist ein vorhandenes WLAN eingetragen, ist die Seite zusätzlich unter <b class="mono">http://textdisplay.local</b> erreichbar.
         Die Seite gibt es auf Deutsch und Englisch: Sprache und Darstellung im Menü <b>☰</b> oben links, bis zur Auswahl folgt sie der Sprache des Handys. Meldungen auf dem Display und die serielle Konsole wechseln mit. Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt <code>textdisplay-1.local</code>, das zweite <code>textdisplay-2.local</code>. Auf <code>textdisplay.local</code> hört das erste.</p>
 
-      <h3 id="kap2-3">2.3 Uhrzeit</h3>
-      <p>Die Uhrzeit gibt es nur auf dem Waveshare ESP32-S2-LCD-0.96; das LILYGO T-Display-S3 zeigt nur Text.
-        Im Abschnitt <b>Uhrzeit</b> den Haken <b>Uhrzeit statt Text anzeigen</b> setzen und speichern. Das Display zeigt Stunden und
-        Minuten mit führender Null (z. B. <code>08:05</code>) und blinkendem Doppelpunkt, mittig; solange die Uhr nicht gestellt ist, steht dort <code>--:--</code>.
-        Bei <b>2 Zeilen</b> steht darunter das Datum (Tag.Monat.), beide Zeilen gleich groß. Ab <b>6 Zeichen</b> je Zeile kommen Sekunden und das Jahr dazu (<code>08:05:30</code>, <code>13.12.26</code>).
-        Ist die Sprache auf Englisch gestellt, zeigt die Uhr das englische Format: 12 Stunden und das Datum als Monat/Tag/Jahr (<code>08:05</code>, <code>12/13/26</code>).</p>
-      <ul>
-        <li><b>Mit eingetragenem WLAN:</b> Das Display holt die Uhrzeit selbst per NTP aus dem Internet, auch nach einem Neustart.</li>
-        <li><b>Ohne Internet:</b> Beim Öffnen der Einstellungsseite wird die Uhrzeit vom Handy übernommen, jederzeit auch mit
-          <b>Uhrzeit vom Handy übernehmen</b>. Danach zählt das Display selbst weiter. Nach dem Ausstecken neu übernehmen.</li>
-        <li><b>Vom Computer:</b> in der <a href="#kap4-1">seriellen Konsole</a> mit <b>Uhrzeit vom Computer stellen</b>.</li>
-      </ul>
-      <div class="note">Zeitzone Deutschland, Sommer- und Winterzeit stellen sich selbst um. Im Uhrmodus bestimmt „Zeichen je Zeile“ die Form: bis 5 Zeichen HH:MM und TT.MM., ab 6 mit Sekunden und Jahr.</div>
-
-      <h3 id="kap2-4">2.4 BOOT-Taste</h3>
+      <h3 id="kap2-3">2.3 BOOT-Taste</h3>
       <div class="tw"><table>
         <thead><tr><th>Drücken</th><th>Wirkung</th></tr></thead>
         <tbody>
@@ -485,22 +469,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         With an existing Wi-Fi network configured, the page is also reachable at <b class="mono">http://textdisplay.local</b>.
         The page is in German or English: language and appearance in the menu <b>☰</b> at the top left, until you choose it follows the language of your phone. Messages on the display and the serial console follow. Several boards on the same network number themselves: the first is called <code>textdisplay-1.local</code>, the second <code>textdisplay-2.local</code>. The first one also answers to <code>textdisplay.local</code>.</p>
 
-      <h3 id="kap2-3-en">2.3 Clock</h3>
-      <p>The clock is only available on the Waveshare ESP32-S2-LCD-0.96; the LILYGO T-Display-S3 shows text only.
-        In the <b>Clock</b> section tick <b>Show the time instead of text</b> and save. The display shows hours and
-        minutes with a leading zero (e.g. <code>08:05</code>) and a blinking colon, centered; until the clock is set it shows <code>--:--</code>.
-        With <b>2 rows</b> the date appears below, both rows the same size. From <b>6 characters</b> per row seconds and the year are added.
-        With the language set to English the clock uses the 12-hour format and month/day/year (<code>08:05:30</code>, <code>12/13/26</code>).
-        With German it uses 24 hours and day.month.year (<code>20:05:30</code>, <code>13.12.26</code>).</p>
-      <ul>
-        <li><b>With a Wi-Fi network entered:</b> the display fetches the time via NTP from the internet, also after a restart.</li>
-        <li><b>Without internet:</b> opening the settings page takes the time from your phone; the button
-          <b>Take the time from your phone</b> does it again at any time. The display then keeps counting. Repeat after unplugging.</li>
-        <li><b>From a computer:</b> in the <a href="#kap4-1">serial console</a> with <b>Set time from computer</b>.</li>
-      </ul>
-      <div class="note">Time zone Germany, daylight saving time switches automatically. In clock mode “characters per row” sets the format: up to 5 characters hours:minutes and month/day, from 6 with seconds and year.</div>
-
-      <h3 id="kap2-4-en">2.4 BOOT button</h3>
+      <h3 id="kap2-3-en">2.3 BOOT button</h3>
       <div class="tw"><table>
         <thead><tr><th>Press</th><th>Effect</th></tr></thead>
         <tbody>
@@ -535,15 +504,13 @@ pio run -e t-display-s3 -t upload</code></pre>
           <tr><td>Leerstellen</td><td data-th="Bedeutung">Lücke, bevor der Lauftext neu beginnt</td><td data-th="Bereich">0 – 10</td><td data-th="Standard">3</td></tr>
           <tr><td>Überblendung</td><td data-th="Bedeutung">weicher Übergang je Schritt, 0 = aus</td><td data-th="Bereich">0 – 500 ms</td><td data-th="Standard">150 ms</td></tr>
           <tr><td>Drehen</td><td data-th="Bedeutung">Anzeige um 180°</td><td data-th="Bereich">an / aus</td><td data-th="Standard">an</td></tr>
-          <tr><td>Uhrzeit</td><td data-th="Bedeutung">Uhrzeit statt Text anzeigen</td><td data-th="Bereich">an / aus</td><td data-th="Standard">aus</td></tr>
         </tbody></table></div>
 
       <h3 id="kap3-2">3.2 WLAN und Passwort</h3>
       <ul>
         <li><b>Hotspot:</b> Name <b>Textdisplay</b>, in der Standardeinstellung ohne Passwort. Zum Festlegen unter <b>WLAN</b> den Haken
           „Hotspot ohne Passwort“ entfernen, ein Passwort mit mindestens 8 Zeichen eingeben und <b>Hotspot speichern</b>.</li>
-        <li><b>Vorhandenes WLAN (optional):</b> WLAN-Name und WLAN-Passwort eintragen. Das Display bleibt zusätzlich über seinen Hotspot erreichbar
-          und holt sich die Uhrzeit aus dem Internet.</li>
+        <li><b>Vorhandenes WLAN (optional):</b> WLAN-Name und WLAN-Passwort eintragen. Das Display bleibt zusätzlich über seinen Hotspot erreichbar.</li>
         <li><b>Passwort vergessen:</b> BOOT-Taste 2× drücken (zeigt es an) oder 5 s halten (löscht es).</li>
       </ul>
       <div class="warn">Ohne Passwort kann sich jeder in der Nähe mit dem Display verbinden und den Text ändern.</div>
@@ -571,15 +538,13 @@ pio run -e t-display-s3 -t upload</code></pre>
           <tr><td>Gap</td><td data-th="Meaning">blank slots before the marquee restarts</td><td data-th="Range">0 – 10</td><td data-th="Default">3</td></tr>
           <tr><td>Crossfade</td><td data-th="Meaning">smooth transition per step, 0 = off</td><td data-th="Range">0 – 500 ms</td><td data-th="Default">150 ms</td></tr>
           <tr><td>Rotate</td><td data-th="Meaning">display rotated by 180°</td><td data-th="Range">on / off</td><td data-th="Default">on</td></tr>
-          <tr><td>Clock</td><td data-th="Meaning">show time instead of text</td><td data-th="Range">on / off</td><td data-th="Default">off</td></tr>
         </tbody></table></div>
 
       <h3 id="kap3-2-en">3.2 Wi-Fi and password</h3>
       <ul>
         <li><b>Hotspot:</b> name <b>Textdisplay</b>, open by default. To set a password, untick
           “Hotspot without password (open)” under <b>Wi-Fi</b>, enter at least 8 characters and tap <b>Save hotspot</b>.</li>
-        <li><b>Existing Wi-Fi (optional):</b> enter Wi-Fi name and Wi-Fi password. The display stays reachable via its hotspot as well
-          and fetches the time from the internet.</li>
+        <li><b>Existing Wi-Fi (optional):</b> enter Wi-Fi name and Wi-Fi password. The display stays reachable via its hotspot as well.</li>
         <li><b>Forgot the password:</b> press BOOT 2× (shows it) or hold it for 5 s (clears it).</li>
       </ul>
       <div class="warn">Without a password anyone nearby can connect to the display and change the text.</div>
@@ -604,7 +569,6 @@ pio run -e t-display-s3 -t upload</code></pre>
     <div class="con">
       <div class="bar">
         <button class="btn" type="button" id="conBtn"><span data-l="de">Verbinden</span><span data-l="en">Connect</span></button>
-        <button class="btn sec" type="button" id="conTime"><span data-l="de">Uhrzeit vom Computer stellen</span><span data-l="en">Set time from computer</span></button>
         <button class="btn sec" type="button" id="conClr"><span data-l="de">Leeren</span><span data-l="en">Clear</span></button>
         <span class="st" id="conSt" role="status"><i></i><span></span></span>
       </div>
@@ -617,9 +581,6 @@ pio run -e t-display-s3 -t upload</code></pre>
     <div class="quick" aria-label="Schnellbefehle / Quick commands">
       <button class="btn sec" type="button" data-cmd="/help">/help</button>
       <button class="btn sec" type="button" data-cmd="/info">/info</button>
-      <button class="btn sec" type="button" data-cmd="/time">/time</button>
-      <button class="btn sec" type="button" data-cmd="/clock 1">/clock 1</button>
-      <button class="btn sec" type="button" data-cmd="/clock 0">/clock 0</button>
     </div>
     <div class="note" data-l="de">Die Konsole und der Installieren-Knopf können den Anschluss nicht gleichzeitig nutzen. Vor dem Installieren hier trennen.</div>
     <div class="note" data-l="en">The console and the install button cannot use the port at the same time. Disconnect here before installing.</div>
@@ -636,17 +597,15 @@ pio run -e t-display-s3 -t upload</code></pre>
         <tr><td><code>/background &lt;RRGGBB&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Hintergrundfarbe</span><span data-l="en">background color</span></td></tr>
         <tr><td><code>/ghost &lt;0–30&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Helligkeit unbeleuchteter Segmente in %</span><span data-l="en">brightness of unlit segments in %</span></td></tr>
         <tr><td><code>/chars &lt;n&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Zeichen je Zeile: 3–6, T-Display-S3: 3–8</span><span data-l="en">characters per row: 3–6, T-Display-S3: 3–8</span></td></tr>
-        <tr><td><code>/rows &lt;1|2&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">ein- oder zweizeilig (Uhrzeit: darunter das Datum)</span><span data-l="en">one or two rows (clock: date below)</span></td></tr>
+        <tr><td><code>/rows &lt;1|2&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">ein- oder zweizeilig</span><span data-l="en">one or two rows</span></td></tr>
         <tr><td><code>/width</code> · <code>/thickness</code> · <code>/slant</code></td><td data-th="Wirkung / Effect"><span data-l="de">Zeichenbreite 30–90, Strichstärke 5–20, Schrägstellung 0–30 (in %)</span><span data-l="en">character width 30–90, stroke 5–20, slant 0–30 (in %)</span></td></tr>
         <tr><td><code>/brightness &lt;5–100&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Helligkeit in %</span><span data-l="en">brightness in %</span></td></tr>
         <tr><td><code>/speed</code> · <code>/gap</code> · <code>/fade</code></td><td data-th="Wirkung / Effect"><span data-l="de">Lauftext: 1–10 Zeichen/s, 0–10 Leerstellen, 0–500 ms Überblendung</span><span data-l="en">marquee: 1–10 chars/s, 0–10 blank slots, 0–500 ms crossfade</span></td></tr>
         <tr><td><code>/flip &lt;0|1&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Anzeige um 180° drehen</span><span data-l="en">rotate display by 180°</span></td></tr>
-        <tr><td><code>/clock &lt;0|1&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Uhrzeit statt Text anzeigen</span><span data-l="en">show time instead of text</span></td></tr>
-        <tr><td><code>/time [HH:MM[:SS]]</code></td><td data-th="Wirkung / Effect"><span data-l="de">Uhrzeit anzeigen bzw. von Hand stellen</span><span data-l="en">show the time or set it by hand</span></td></tr>
         <tr><td><code>/wifi &lt;SSID&gt; [PW]</code></td><td data-th="Wirkung / Effect"><span data-l="de">WLAN speichern und verbinden (bis zu 8); allein: alle vergessen</span><span data-l="en">save a Wi-Fi network and connect (up to 8); alone: forget them all</span></td></tr>
         <tr><td><code>/hotspot &lt;SSID&gt; [PW]</code></td><td data-th="Wirkung / Effect"><span data-l="de">eigenen Hotspot einstellen, ohne PW offen (sonst min. 8 Zeichen)</span><span data-l="en">configure own hotspot, open without PW (else min. 8 characters)</span></td></tr>
         <tr><td><code>/lang &lt;de|en&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Sprache von Konsole und Display-Meldungen (folgt sonst der Einstellungsseite)</span><span data-l="en">language of console and display messages (otherwise follows the settings page)</span></td></tr>
-        <tr><td><code>/info</code></td><td data-th="Wirkung / Effect"><span data-l="de">Einstellungen, Board, Uhrzeit und Netzwerk anzeigen</span><span data-l="en">show settings, board, time and network</span></td></tr>
+        <tr><td><code>/info</code></td><td data-th="Wirkung / Effect"><span data-l="de">Einstellungen, Board und Netzwerk anzeigen</span><span data-l="en">show settings, board and network</span></td></tr>
         <tr><td><code>/defaults</code></td><td data-th="Wirkung / Effect"><span data-l="de">Darstellung auf Standard, Text und WLAN bleiben</span><span data-l="en">reset appearance, text and Wi-Fi are kept</span></td></tr>
         <tr><td><code>/reset</code></td><td data-th="Wirkung / Effect"><span data-l="de">Werkseinstellungen (alles), danach Neustart</span><span data-l="en">factory reset (everything), then restart</span></td></tr>
         <tr><td><code>/restart</code> · <code>/help</code></td><td data-th="Wirkung / Effect"><span data-l="de">neu starten · alle Befehle anzeigen</span><span data-l="en">restart · list all commands</span></td></tr>
@@ -699,7 +658,6 @@ pio run -e t-display-s3 -t upload</code></pre>
         <tr><td>Seite lädt nicht</td><td data-th="Lösung">Mit „Textdisplay“ verbunden bleiben, mobile Daten kurz aus, <b class="mono">192.168.4.1</b> aufrufen.</td></tr>
         <tr><td>Schrift steht kopf</td><td data-th="Lösung">BOOT-Taste 1× drücken.</td></tr>
         <tr><td>Passwort vergessen</td><td data-th="Lösung">BOOT-Taste 5 s halten.</td></tr>
-        <tr><td>Uhr zeigt <code>--:--</code> oder falsche Zeit</td><td data-th="Lösung">Einstellungsseite öffnen und <b>Uhrzeit vom Handy übernehmen</b> tippen.</td></tr>
         <tr><td>Installieren findet keinen Anschluss</td><td data-th="Lösung">Download-Modus erneut herstellen, anderes USB-Kabel (mit Datenleitungen) probieren, Konsole trennen.</td></tr>
         <tr><td>Zeichen fehlen</td><td data-th="Lösung">nicht darstellbar, siehe <a href="#kap3-3">3.3</a>.</td></tr>
       </tbody></table></div>
@@ -710,7 +668,6 @@ pio run -e t-display-s3 -t upload</code></pre>
         <tr><td>Page does not load</td><td data-th="Solution">Stay connected to “Textdisplay”, turn off mobile data briefly, open <b class="mono">192.168.4.1</b>.</td></tr>
         <tr><td>Text upside down</td><td data-th="Solution">Press BOOT once.</td></tr>
         <tr><td>Password forgotten</td><td data-th="Solution">Hold BOOT for 5 s.</td></tr>
-        <tr><td>Clock shows <code>--:--</code> or wrong time</td><td data-th="Solution">Open the settings page and tap <b>Take the time from your phone</b>.</td></tr>
         <tr><td>Installer finds no port</td><td data-th="Solution">Enter download mode again, try another USB cable (with data lines), disconnect the console.</td></tr>
         <tr><td>Characters missing</td><td data-th="Solution">not displayable, see <a href="#kap3-3">3.3</a>.</td></tr>
       </tbody></table></div>
@@ -730,7 +687,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <tbody>
         <tr><td>Textdisplay</td><td data-th="Verwendung / Use"><span data-l="de">Firmware, Werkzeuge, diese Seite</span><span data-l="en">firmware, tools, this page</span></td><td data-th="Lizenz / License"><a href="https://github.com/H0LZH0LZ/esp32-textdisplay/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a></td></tr>
         <tr><td><a href="https://github.com/espressif/arduino-esp32" target="_blank" rel="noopener">Arduino-ESP32</a></td><td data-th="Verwendung / Use"><span data-l="de">Grundlage der Firmware (WLAN, Webserver, Einstellungen)</span><span data-l="en">firmware base (Wi-Fi, web server, settings)</span></td><td data-th="Lizenz / License">LGPL-2.1</td></tr>
-        <tr><td><a href="https://github.com/espressif/esp-idf" target="_blank" rel="noopener">ESP-IDF</a> (esp_lcd, SNTP)</td><td data-th="Verwendung / Use"><span data-l="de">Display-Bus des T-Display-S3, Zeitabgleich</span><span data-l="en">display bus of the T-Display-S3, time sync</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
+        <tr><td><a href="https://github.com/espressif/esp-idf" target="_blank" rel="noopener">ESP-IDF</a> (esp_lcd)</td><td data-th="Verwendung / Use"><span data-l="de">Display-Bus des T-Display-S3</span><span data-l="en">display bus of the T-Display-S3</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
         <tr><td><a href="https://github.com/esphome/esp-web-tools" target="_blank" rel="noopener">ESP Web Tools</a></td><td data-th="Verwendung / Use"><span data-l="de">Installieren im Browser (nutzt esptool-js), Fassung mit deutschen Texten</span><span data-l="en">installing in the browser (uses esptool-js), version with German texts added</span></td><td data-th="Lizenz / License">Apache-2.0</td></tr>
         <tr><td><a href="https://fonts.google.com/specimen/Raleway" target="_blank" rel="noopener">Raleway</a></td><td data-th="Verwendung / Use"><span data-l="de">Schrift dieser Seite und der A4-Anleitung</span><span data-l="en">font of this page and the A4 guide</span></td><td data-th="Lizenz / License">SIL OFL 1.1</td></tr>
         <tr><td><a href="https://github.com/siemens/ix" target="_blank" rel="noopener">Siemens iX</a></td><td data-th="Verwendung / Use"><span data-l="de">nur Designvorlage, nicht eingebunden</span><span data-l="en">design reference only, not included</span></td><td data-th="Lizenz / License">MIT</td></tr>
@@ -1026,10 +983,6 @@ pio run -e t-display-s3 -t upload</code></pre>
     send(v); conIn.value = '';
   });
   $$('.quick [data-cmd]').forEach(function (b) { b.addEventListener('click', function () { send(b.dataset.cmd); }); });
-  $('#conTime').addEventListener('click', function () {
-    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
-    send('/time ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()));
-  });
   $('#conClr').addEventListener('click', function () { conOut.textContent = ''; });
   setSt('off');
   langHooks.push(function () { setSt(conState); });

@@ -2,7 +2,7 @@
 
 🇩🇪 [Deutsch](README.md) · 🇬🇧 **English**
 
-A small display that shows any text or the time in the style of a **16-segment display**, for the
+A small display that shows any text in the style of a **16-segment display**, for the
 **Waveshare ESP32-S2-LCD-0.96** and the **LILYGO T-Display-S3**.
 
 ![Preview](docs/readme/display.png)
@@ -25,16 +25,6 @@ Optionally the display shows **two rows** (both the same size, the same number o
 Each row then gets its own text (web page: fields “Row 1” and “Row 2”, console: `/text2` for the
 lower row); if a row is too long, it scrolls on its own. The T-Display-S3 fits up to 8 characters
 per row, the small display up to 6.
-
-Instead of the text the display can also show the **time** (hours:minutes with a leading zero, blinking colon; with two
-rows the date below; both centered; with 6 characters per row with seconds and the year). The clock
-is only available on the Waveshare ESP32-S2-LCD-0.96; the T-Display-S3 shows text only. With the
-language set to English it uses the 12-hour format and the date as month/day/year (e.g. 08:05:30
-and 12/13/26). With German it
-uses the 24-hour format (20:05, 13.12.26). The time comes from the internet via
-**NTP** as soon as a Wi-Fi network is entered. Without internet it is **taken from your phone or
-browser** with one click and then keeps running in the display (time zone Germany, daylight saving
-time automatic).
 
 ## Installation
 
@@ -68,8 +58,7 @@ After flashing press **RESET** once (on the T-Display-S3 the button is called **
 2. Connect your phone. The settings page usually opens automatically (captive portal),
    otherwise open **http://192.168.4.1** in the browser.
 3. There you can set the text, colors, character size, width, stroke thickness, slant, brightness,
-   scroll speed, gap, cross-fade and rotation. In the *Clock* section you can switch on
-   the clock and take the time from your phone. Changes take effect immediately and are
+   scroll speed, gap, cross-fade and rotation. Changes take effect immediately and are
    saved automatically.
 4. Optionally an existing Wi-Fi network (e.g. at home) can be entered in the *Wi-Fi* section. The display is then also
    reachable at **http://textdisplay.local** (or its IP address).
@@ -103,8 +92,8 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `/color <RRGGBB>` | segment color, e.g. `/color 2060FF` | hex color | `FF3010` |
 | `/background <RRGGBB>` | background color | hex color | `000000` |
 | `/ghost <n>` | brightness of unlit segments in % of the segment color (always follows the segment color), `0` = hidden | 0 – 30 | `6` |
-| `/chars <n>` | characters per row (sets the font size; clock with 6: with seconds and year) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
-| `/rows <1\|2>` | one or two rows, both the same size, each with its own text; with the clock the date is shown below | 1 / 2 | `1` |
+| `/chars <n>` | characters per row (sets the font size) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
+| `/rows <1\|2>` | one or two rows, both the same size, each with its own text | 1 / 2 | `1` |
 | `/width <n>` | character width in % of the height | 30 – 90 | `66` |
 | `/thickness <n>` | stroke thickness in % of the height | 5 – 20 | `9` |
 | `/slant <n>` | slant in % | 0 – 30 | `8` |
@@ -113,9 +102,6 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `/gap <n>` | blanks before the scrolling text starts again | 0 – 10 | `3` |
 | `/fade <n>` | cross-fade per scroll step in ms, `0` = off (at most half the step duration) | 0 – 500 | `150` |
 | `/flip <0\|1>` | rotate the display by 180° | 0 / 1 | `1` |
-| `/clock <0\|1>` | show the time instead of the text (with leading zero, e.g. `09:05`; from 6 characters with seconds) | 0 / 1 | `0` |
-| `/time` | show the time and its source (internet, manual, not set) | | |
-| `/time <HH:MM[:SS]>` | set the time by hand, e.g. `/time 14:30` | | |
 | `/wifi <SSID> [password]` | save a Wi-Fi network and connect, up to 8 networks; `/wifi` alone forgets them all | | – |
 | `/hotspot <SSID> [password]` | set up the own hotspot; open without a password | password min. 8 characters | `Textdisplay`, open |
 | `/lang <de\|en>` | language of the console and of messages on the display (e.g. Wi-Fi info); the settings page switches it along with its language | de / en | the language of the settings page when it is first opened, German until then |

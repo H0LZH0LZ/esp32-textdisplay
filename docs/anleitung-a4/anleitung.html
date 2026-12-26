@@ -182,7 +182,7 @@ table.cmds td { padding: .4mm 2mm .4mm 0; }
     Höchstens 200 Zeichen, bleibt ohne Strom gespeichert.</p>
 </div>
 
-<p class="more">Alle Einstellungen, Uhrzeit, WLAN, Passwort und Hilfe bei Problemen: <b>Rückseite</b><br>Projektseite: <a href="https://h0lzh0lz.github.io/esp32-textdisplay/"><b>h0lzh0lz.github.io/esp32-textdisplay</b></a></p>
+<p class="more">Alle Einstellungen, WLAN, Passwort und Hilfe bei Problemen: <b>Rückseite</b><br>Projektseite: <a href="https://h0lzh0lz.github.io/esp32-textdisplay/"><b>h0lzh0lz.github.io/esp32-textdisplay</b></a></p>
 
 <div class="foot"><span>WLAN: <b>Textdisplay</b></span><span>Passwort: keins (Standard)</span><span>Adresse: <b>192.168.4.1</b></span></div>
 </div>
@@ -207,15 +207,9 @@ table.cmds td { padding: .4mm 2mm .4mm 0; }
 
 <div class="section">
   <h2>Alle Einstellungen der Seite</h2>
-  <div class="cols"><table class="set"><tr><td class="k">Zeilen</td><td>1 oder 2, gleich groß</td><td class="d">1</td></tr><tr><td class="k">Zeichen</td><td>je Zeile, 3 bis 6 (S3: 8)</td><td class="d">4</td></tr><tr><td class="k">Leuchtfarbe</td><td>leuchtende Segmente</td><td class="d">rot</td></tr><tr><td class="k">Unbeleuchtet</td><td>Helligkeit, 0 = aus</td><td class="d">6 %</td></tr><tr><td class="k">Hintergrund</td><td>freie Fläche</td><td class="d">schwarz</td></tr><tr><td class="k">Zeichenbreite</td><td>schmal bis breit</td><td class="d">66</td></tr><tr><td class="k">Strichstärke</td><td>dünn bis kräftig</td><td class="d">9</td></tr></table><table class="set"><tr><td class="k">Schrägstellung</td><td>0 = senkrecht</td><td class="d">8</td></tr><tr><td class="k">Helligkeit</td><td>Leuchtstärke</td><td class="d">80 %</td></tr><tr><td class="k">Geschwindigkeit</td><td>Zeichen pro Sekunde</td><td class="d">3</td></tr><tr><td class="k">Leerstellen</td><td>Lücke vor Neustart</td><td class="d">3</td></tr><tr><td class="k">Überblendung</td><td>weiche Schritte, 0 = aus</td><td class="d">150 ms</td></tr><tr><td class="k">Drehen</td><td>Anzeige um 180°</td><td class="d">an</td></tr><tr><td class="k">Uhrzeit</td><td>statt Text, 2 Zeilen: Datum</td><td class="d">aus</td></tr></table></div>
+  <div class="cols"><table class="set"><tr><td class="k">Zeilen</td><td>1 oder 2, gleich groß</td><td class="d">1</td></tr><tr><td class="k">Zeichen</td><td>je Zeile, 3 bis 6 (S3: 8)</td><td class="d">4</td></tr><tr><td class="k">Leuchtfarbe</td><td>leuchtende Segmente</td><td class="d">rot</td></tr><tr><td class="k">Unbeleuchtet</td><td>Helligkeit, 0 = aus</td><td class="d">6 %</td></tr><tr><td class="k">Hintergrund</td><td>freie Fläche</td><td class="d">schwarz</td></tr><tr><td class="k">Zeichenbreite</td><td>schmal bis breit</td><td class="d">66</td></tr><tr><td class="k">Strichstärke</td><td>dünn bis kräftig</td><td class="d">9</td></tr></table><table class="set"><tr><td class="k">Schrägstellung</td><td>0 = senkrecht</td><td class="d">8</td></tr><tr><td class="k">Helligkeit</td><td>Leuchtstärke</td><td class="d">80 %</td></tr><tr><td class="k">Geschwindigkeit</td><td>Zeichen pro Sekunde</td><td class="d">3</td></tr><tr><td class="k">Leerstellen</td><td>Lücke vor Neustart</td><td class="d">3</td></tr><tr><td class="k">Überblendung</td><td>weiche Schritte, 0 = aus</td><td class="d">150 ms</td></tr><tr><td class="k">Drehen</td><td>Anzeige um 180°</td><td class="d">an</td></tr></table></div>
   <p class="note">Bei 2 Zeilen hat jede Zeile ein eigenes Textfeld (Zeile 1, Zeile 2). Rechts steht jeweils der Standardwert. Änderungen sind sofort zu sehen und werden automatisch gespeichert.
     <b>Einstellungen auf Standard</b> setzt alle Werte zurück; Text und WLAN bleiben erhalten.</p>
-</div>
-
-<div class="section">
-  <h2>Uhrzeit statt Text <small>(nur ESP32-S2)</small></h2>
-  <p style="margin:0">Haken <b>Uhrzeit statt Text anzeigen</b> setzen. Ohne Internet kommt die Uhrzeit
-    beim Öffnen der Seite vom Handy und läuft selbst weiter; mit eingetragenem WLAN holt das Display sie aus dem Internet.</p>
 </div>
 
 <div class="cols section">
@@ -251,8 +245,6 @@ table.cmds td { padding: .4mm 2mm .4mm 0; }
         <td class="k">Zeichen fehlen</td><td>nicht darstellbar (s. Vorderseite).</td></tr>
     <tr><td class="k">Text auf dem Kopf</td><td>BOOT-Taste 1× drücken.</td>
         <td class="k">Passwort vergessen</td><td>BOOT-Taste 5 s halten.</td></tr>
-    <tr><td class="k">Uhr zeigt ----</td><td>Seite öffnen, Zeit übernehmen.</td>
-        <td class="k">Uhr geht falsch</td><td>Uhrzeit vom Handy übernehmen.</td></tr>
   </table>
 </div>
 

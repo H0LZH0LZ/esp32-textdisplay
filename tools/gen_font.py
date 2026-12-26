@@ -8,7 +8,7 @@ Grundlage ist Raleway (SIL Open Font License 1.1, siehe fonts/OFL.txt):
 
 Die Schrift wird für das Display verkleinert, damit sie in den Flash passt und die
 Seite auch ohne Internet (Hotspot) richtig aussieht – wie die Projektseite in Raleway:
-  - zwei feste Schnitte: Light (300) für Text und große Uhrzeit, SemiBold (600)
+  - zwei feste Schnitte: Light (300) für Text, SemiBold (600)
     für Überschriften und Knöpfe. Keine variable Schrift –
     manche Android-Browser zeigen fette Texte einer variablen Schrift sonst in
     der Systemschrift an.

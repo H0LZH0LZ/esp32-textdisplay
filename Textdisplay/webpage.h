@@ -56,9 +56,6 @@ small{display:block;margin-top:8px;font-size:14px;line-height:1.4;color:var(--mu
 /* Meldung zum automatischen Speichern: kurz unten eingeblendet */
 #msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100% - 32px);margin:0;padding:8px 14px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:15px;pointer-events:none;transition:opacity .3s}
 #msg.gone{opacity:0}
-/* Board ohne Uhrzeit (T-Display-S3): Uhrzeit-Bereich und -Hinweise ausblenden */
-html.noclock #s_clock,html.noclock #s_clock+section,html.noclock a[href="#s_clock"],html.noclock #chHint,html.noclock .ck{display:none!important}
-.tinfo{margin:12px 0 0}.tinfo b{font-variant-numeric:lining-nums tabular-nums}
 .act{margin-top:24px}.act button{margin-top:0}#info{margin-top:16px}
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
 #prog{position:fixed;top:0;left:0;right:0;z-index:50;height:3px;background:var(--acc);transform:scaleX(0);transform-origin:left;pointer-events:none}
@@ -107,7 +104,7 @@ h2.coll:has(#allBtn){padding-right:84px}h2.coll:has(#allBtn:hover)::before{backg
 <label>Sprache / Language<select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label>Darstellung / Appearance<select id="themeSel"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
 <h3 data-i="secs">Abschnitte</h3>
-<a href="#s_text" data-i="txt">Text</a><a href="#s_clock" data-i="clock">Uhrzeit</a><a href="#s_look" data-i="look">Aussehen</a><a href="#s_scroll" data-i="scroll">Lauftext</a><a href="#s_wifi" data-i="wifi">WLAN</a><a href="#s_status">Status</a><a href="#s_logt" data-i="s_logt">Protokoll</a><a href="#s_reset" data-i="s_reset">Zurücksetzen</a>
+<a href="#s_text" data-i="txt">Text</a><a href="#s_look" data-i="look">Aussehen</a><a href="#s_scroll" data-i="scroll">Lauftext</a><a href="#s_wifi" data-i="wifi">WLAN</a><a href="#s_status">Status</a><a href="#s_logt" data-i="s_logt">Protokoll</a><a href="#s_reset" data-i="s_reset">Zurücksetzen</a>
 <h3 data-i="help">Hilfe</h3>
 <a id="manual" href="Anleitung-A4.pdf" target="_blank" data-i="manual">Anleitung (PDF) ↗</a>
 <a id="proj" href="https://h0lzh0lz.github.io/esp32-textdisplay/" target="_blank" rel="noopener" data-i="proj">Projektseite ↗</a>
@@ -127,15 +124,6 @@ h2.coll:has(#allBtn){padding-right:84px}h2.coll:has(#allBtn:hover)::before{backg
 Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 </section>
 
-<h2 id="s_clock" data-i="clock">Uhrzeit</h2>
-<section class="card">
-<div class="chk"><input type="checkbox" id="clock" name="clock"><label for="clock" data-i="clockon">Uhrzeit statt Text anzeigen</label></div>
-<p id="tinfo" class="tinfo"></p>
-<button type="button" class="sec" id="tsync" data-i="tsync">Uhrzeit vom Handy übernehmen</button>
-<small data-i="h_time">Mit eingetragenem WLAN (unten) holt sich das Display die Uhrzeit automatisch aus dem Internet.
-Sonst wird sie beim Öffnen dieser Seite vom Handy übernommen und läuft danach selbst weiter.</small>
-</section>
-
 <h2 id="s_look" data-i="look">Aussehen</h2>
 <section class="card">
 <div class="row">
@@ -144,11 +132,10 @@ Sonst wird sie beim Öffnen dieser Seite vom Handy übernommen und läuft danach
 </div>
 <label for="ghost" data-i="ghost">Helligkeit unbeleuchteter Segmente (%, 0 = aus)</label>
 <div class="rng"><input type="range" name="ghost" id="ghost" min="0" max="30"><span class="val" id="v_ghost"></span></div>
-<label data-i="rows">Zeilen<span class="ck"> (bei der Uhrzeit: darunter das Datum)</span></label>
+<label data-i="rows">Zeilen</label>
 <div class="seg"><input type="radio" name="rows" id="r1" value="1"><label for="r1" data-i="r1">1 Zeile</label><input type="radio" name="rows" id="r2" value="2"><label for="r2" data-i="r2">2 Zeilen</label></div>
 <label data-i="chars">Zeichen je Zeile (Größe der Schrift)</label>
 <div class="seg" id="charsSeg"><input type="radio" name="chars" id="c3" value="3"><label for="c3">3</label><input type="radio" name="chars" id="c4" value="4"><label for="c4">4</label><input type="radio" name="chars" id="c5" value="5"><label for="c5">5</label><input type="radio" name="chars" id="c6" value="6"><label for="c6">6</label><input type="radio" name="chars" id="c7" value="7"><label for="c7">7</label><input type="radio" name="chars" id="c8" value="8"><label for="c8">8</label></div>
-<small id="chHint" style="display:none" data-i="h_chars">Bei der Uhrzeit: ab 6 Zeichen mit Sekunden und Jahr (TT.MM.JJ).</small>
 <label for="width" data-i="width">Zeichenbreite (% der Höhe)</label>
 <div class="rng"><input type="range" name="width" id="width" min="30" max="90"><span class="val" id="v_width"></span></div>
 <label for="thick" data-i="thick">Strichstärke (% der Höhe)</label>
@@ -217,11 +204,8 @@ Sonst wird sie beim Öffnen dieser Seite vom Handy übernommen und läuft danach
 // Sprache: Deutsch steht im HTML, Englisch kommt aus EN. Gewaehlte Sprache bleibt im Browser.
 const EN={txt:'Text',secs:'Sections',help:'Help',manual:'Manual (PDF) ↗',ex:'e.g. Hello world',unch:'(unchanged)',row2:'Row 2',
 h_text:'Texts that are too long scroll automatically, with two rows each row on its own. Two rows are set below under <b>Look → Rows</b>.',
-clock:'Clock',clockon:'Show the time instead of text',tsync:'Take the time from your phone',
-h_time:'With a Wi-Fi network entered (below) the display gets the time from the internet automatically. Otherwise it is taken from your phone when this page is opened and then keeps running on its own.',
 look:'Look',on:'Segment color',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
-rows:'Rows<span class="ck"> (with the clock: the date below)</span>',r1:'1 row',r2:'2 rows',chars:'Characters per row (font size)',
-h_chars:'With the clock: from 6 characters with seconds and year (MM/DD/YY).',
+rows:'Rows',r1:'1 row',r2:'2 rows',chars:'Characters per row (font size)',
 width:'Character width (% of height)',thick:'Stroke thickness (% of height)',slant:'Slant (%)',bright:'Brightness (%)',
 scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',fade:'Cross-fade per step (ms, 0 = off)',
 flip:'Rotate the display by 180°',s_logt:'Log',s_reset:'Reset',proj:'Project page ↗',rst:'Restart',fac:'Delete everything, including Wi-Fi',defaults:'Settings to defaults',
@@ -231,8 +215,7 @@ host:'Name in the network',h_host:'Letters, digits and hyphens. Several boards o
 ssid:'Wi-Fi name (SSID)',pass:'Wi-Fi password',apssid:'Hotspot name',apopen:'Hotspot without password (open)',
 appass:'Hotspot password (min. 8 characters)',wsave:'Save network and connect'};
 const ERR={invalid:['Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen','Name 1–32 characters, password empty or 8–63 characters'],full:['Schon 8 Netze gespeichert, bitte erst eins löschen','8 networks saved already, please delete one first'],badname:['Nur Buchstaben, Ziffern und Bindestrich','Letters, digits and hyphens only'],pw_short:['Hotspot-Passwort muss mindestens 8 Zeichen haben.','The hotspot password must have at least 8 characters.'],
-pw_missing:['Bitte ein Hotspot-Passwort eingeben oder „ohne Passwort“ anhaken.','Please enter a hotspot password or tick “without password”.'],
-time:['Ungültige Zeit','Invalid time']};
+pw_missing:['Bitte ein Hotspot-Passwort eingeben oder „ohne Passwort“ anhaken.','Please enter a hotspot password or tick “without password”.']};
 const LK='textdisplay.lang',$=id=>document.getElementById(id),doc=document.documentElement;
 const langSel=$('langSel'),themeSel=$('themeSel'),nav=$('nav'),menuBtn=$('menuBtn');
 // Menue: schmal als Schublade, ab 1100 px fest links (einklappbar, gespeichert)
@@ -289,7 +272,7 @@ function setLang(l,keep){lang=l==='en'?'en':'de';document.documentElement.lang=l
  document.querySelectorAll('[data-p]').forEach(e=>{if(e._de===undefined)e._de=e.placeholder;e.placeholder=lang==='en'?EN[e.dataset.p]:e._de});
  $('manual').href=lang==='en'?'Anleitung-A4-EN.pdf':'Anleitung-A4.pdf';
  langSel.value=lang;const o=themeSel.options;o[0].text=T('Automatisch','Automatic');o[1].text=T('Hell','Light');o[2].text=T('Dunkel','Dark');
- allLbl();if(typeof f!=='undefined'){rowsVis();tshow();wstatus();}}
+ allLbl();if(typeof f!=='undefined'){rowsVis();wstatus();}}
 langSel.addEventListener('change',()=>{chosen=true;setLang(langSel.value);devLang()});
 // Darstellung: Automatisch / Hell / Dunkel (gleicher Speicher wie Demo und Projektseite)
 function thmSel(){let t='auto';try{t=localStorage.getItem('textdisplay.theme')||'auto'}catch(e){}themeSel.value=t==='light'||t==='dark'?t:'auto'}
@@ -317,7 +300,7 @@ function note(ok,t){const m=$('msg');msgCls('msg',ok);m.textContent=t;m.classLis
 const dirty=new Set();
 async function send(live){
  const d=new URLSearchParams(),all=new FormData(f);
- dirty.forEach(k=>{if(k==='flip'||k==='clock')d.set(k,f[k].checked?1:0);else if(all.has(k))d.set(k,all.get(k))});
+ dirty.forEach(k=>{if(k==='flip')d.set(k,f[k].checked?1:0);else if(all.has(k))d.set(k,all.get(k))});
  dirty.clear();
  if(live)d.set('live',1);else d.set('save',1);   // nie mit leerem Inhalt senden
  const r=await fetch('/api/config',{method:'POST',body:d}).catch(()=>({ok:false}));   // Geraet nicht erreichbar
@@ -326,8 +309,6 @@ async function send(live){
 let saveT=null;
 function saveSoon(ms){clearTimeout(saveT);saveT=setTimeout(()=>{clearTimeout(timer);send(false)},ms)}
 f.addEventListener('input',e=>{
- // neuer Text im Uhrzeit-Modus: auf Text umschalten
- if((e.target===f.text||e.target===f.text2)&&f.clock.checked){f.clock.checked=false;dirty.add('clock')}
  if(e.target.name)dirty.add(e.target.name);
  upd();rowsVis();clearTimeout(timer);timer=setTimeout(()=>send(true),250);saveSoon(1500)});
 f.addEventListener('submit',e=>{e.preventDefault();saveSoon(0)});
@@ -364,31 +345,15 @@ document.getElementById('defaults').addEventListener('click',async()=>{
  const r=await fetch('/api/defaults',{method:'POST'});
  note(r.ok,r.ok?T('Standardeinstellungen wiederhergestellt ✓','Default settings restored ✓'):T('Fehler beim Zurücksetzen','Error while resetting'));
  load();});
-// Uhrzeit: Anzeige der Display-Zeit und Uebernahme vom Handy
-let dev=null,devAt=0,src='none',synced=false;
-const SRC={ntp:['automatisch aus dem Internet','automatically from the internet'],manual:['vom Handy übernommen','taken from your phone'],none:['noch nicht gestellt','not set yet']};
-const srcT=k=>T(SRC[k][0],SRC[k][1]);
-function tshow(){const el=document.getElementById('tinfo');
- if(!dev){el.textContent=T('Uhrzeit auf dem Display: ','Time on the display: ')+srcT('none');return;}
- const t=new Date((dev+(Date.now()-devAt)/1000)*1000);
- el.innerHTML=T('Uhrzeit auf dem Display: ','Time on the display: ')+'<b>'+t.toLocaleTimeString(T('de-DE','en-GB'),{timeZone:'Europe/Berlin'})+'</b> ('+srcT(src)+')';}
-async function tsync(){const r=await fetch('/api/time',{method:'POST',body:new URLSearchParams({t:Date.now()})});
- if(r.ok){dev=Date.now()/1000;devAt=Date.now();src='manual';tshow();}}
-document.getElementById('tsync').addEventListener('click',tsync);
-setInterval(tshow,1000);
 let cfgc=null;                                  // zuletzt gelesene Einstellungen, fuer die Drehung der Vorschau
 function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
  f.text.value=c.text;f.text2.value=c.text2||'';f.rows.value=c.rows;rowsVis();
  // nur so viele Zeichen anbieten, wie das Board kann (kleines Display: 6, T-Display-S3: 8)
  for(let n=3;n<=8;n++){const on=n<=(c.charsmax||6);document.getElementById('c'+n).disabled=!on;
   document.querySelector('label[for=c'+n+']').style.display=on?'':'none';}
- document.getElementById('chHint').style.display=(c.charsmax||6)>=6?'':'none';
  f.chars.value=c.chars;ranges.forEach(k=>f[k].value=c[k]);
  f.on.value=hex(c.on);f.bg.value=hex(c.bg);
- f.flip.checked=c.flip;f.clock.checked=c.clock;
- dev=c.tsrc==='none'?null:c.now;devAt=Date.now();src=c.tsrc;tshow();
- document.documentElement.classList.toggle('noclock',c.hasclock===false);   // Board ohne Uhrzeit
- if(c.hasclock!==false&&c.tsrc!=='ntp'&&!synced){synced=true;tsync();}
+ f.flip.checked=c.flip;
  if(document.activeElement!==h.apssid)h.apssid.value=c.apssid;h.apopen.checked=c.apopen;pwVis();
   cfgc=c;
  // Geraet ohne Sprache: Sprache dieser Seite uebernehmen; sonst ohne eigene Wahl die des Geraets zeigen

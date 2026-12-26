@@ -11,7 +11,6 @@
 #include "esp_lcd_panel_vendor.h"
 
 #define BOARD_NAME "LILYGO T-Display-S3"
-#define HAS_CLOCK  0   // ohne Uhrzeit-Anzeige: nur Text
 
 #define LCD_PIN_D0     39
 #define LCD_PIN_D1     40

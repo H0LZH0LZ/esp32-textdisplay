@@ -1,6 +1,6 @@
 # CLAUDE.md – esp32-textdisplay
 
-Text oder Uhrzeit als 16-Segment-Anzeige auf kleinen ESP32-Boards. Aufbau, Bedienung und Technik stehen in [`README.md`](README.md).
+Text als 16-Segment-Anzeige auf kleinen ESP32-Boards. Aufbau, Bedienung und Technik stehen in [`README.md`](README.md).
 
 ## Zusammenarbeit
 - Antworte auf Deutsch und eher knapp. Commit-Texte auf Deutsch.

@@ -120,57 +120,6 @@
         }
       }
     }
-    dotR() { const t = this.geo.t, sp = Math.max(t * 1.6, 4); return Math.min(t * 0.6, sp * 0.45); }
-    drawColon(fb, fbW, fbH, cx0, y0, lit) {
-      if (!this.map) return;
-      const h = this.geo.h, r = this.dotR();
-      for (const fy of [0.32, 0.68]) this.drawDot(fb, fbW, fbH, cx0 + (h - h * fy) * this.geo.slant, y0 + h * fy, r, lit);
-    }
-    // einzelner Punkt unten auf der Grundlinie (Datumspunkt in der Lücke), wie drawBaseDot()
-    drawBaseDot(fb, fbW, fbH, cx0, y0, lit) {
-      if (!this.map) return;
-      const r = this.dotR();
-      this.drawDot(fb, fbW, fbH, cx0 + r * this.geo.slant, y0 + this.geo.h - r, r, lit);
-    }
-    // Schrägstrich in der Datumslücke (Englisch: MM/DD/YY), wie drawSlash()
-    drawSlash(fb, fbW, fbH, cx0, y0, gap) {
-      if (!this.map) return;
-      const h = this.geo.h, rr = Math.max(1, Math.min(this.dotR(), this.geo.t * 0.5));
-      const dx = Math.max(0.5, gap * 0.5 - rr - 0.5), yb = y0 + h - rr, yt = y0 + rr;
-      this.drawLine(fb, fbW, fbH, cx0 - dx + (y0 + h - yb) * this.geo.slant, yb, cx0 + dx + (y0 + h - yt) * this.geo.slant, yt, rr);
-    }
-    drawLine(fb, fbW, fbH, x1, y1, x2, y2, r) {
-      const SS = 4, vx = x2 - x1, vy = y2 - y1, vv = vx * vx + vy * vy;
-      for (let py = Math.floor(Math.min(y1, y2) - r - 1); py <= Math.ceil(Math.max(y1, y2) + r + 1); py++) {
-        if (py < 0 || py >= fbH) continue;
-        for (let px = Math.floor(Math.min(x1, x2) - r - 1); px <= Math.ceil(Math.max(x1, x2) + r + 1); px++) {
-          if (px < 0 || px >= fbW) continue;
-          let n = 0;
-          for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
-            const qx = px + (sx + 0.5) / SS - x1, qy = py + (sy + 0.5) / SS - y1;
-            const u = Math.min(1, Math.max(0, vv > 0 ? (qx * vx + qy * vy) / vv : 0));
-            const ex = qx - u * vx, ey = qy - u * vy;
-            if (ex * ex + ey * ey <= r * r) n++;
-          }
-          if (n) fb[py * fbW + px] = this.lut[16][n];
-        }
-      }
-    }
-    drawDot(fb, fbW, fbH, cx, cy, r, lit) {
-      const SS = 4;
-      for (let py = Math.floor(cy - r - 1); py <= Math.ceil(cy + r + 1); py++) {
-        if (py < 0 || py >= fbH) continue;
-        for (let px = Math.floor(cx - r - 1); px <= Math.ceil(cx + r + 1); px++) {
-          if (px < 0 || px >= fbW) continue;
-          let n = 0;
-          for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
-            const dx = px + (sx + 0.5) / SS - cx, dy = py + (sy + 0.5) / SS - cy;
-            if (dx * dx + dy * dy <= r * r) n++;
-          }
-          if (n) fb[py * fbW + px] = this.lut[lit ? 16 : 0][n];
-        }
-      }
-    }
     inside(s, x, y) {
       const p = this.segs[s];
       if (!p || !p.length) return false;
@@ -248,7 +197,7 @@
   let overlayText = '', overlayUntil = 0, countdownSec = 0;
   let hint = '', hintAt = 0;
   let bootAt = performance.now(), poweredAt = 0, offUntil = 0;
-  let timeValid = false, timeSource = 'none', timeOffset = 0, ntpAt = 0;
+  let online = false, onlineAt = 0;                 // mit dem WLAN verbunden, bzw. wann es so weit ist
   const millis = () => Math.floor(performance.now() - bootAt);
 
   // Sprache des Geräts (Display-Meldungen) wie in der Firmware: leer = noch nicht gewählt = Deutsch
@@ -271,7 +220,6 @@
     cfg.text = upperText(cfg.text); cfg.text2 = upperText(cfg.text2);
     for (const k in D.ranges) { const [lo, hi] = rng(k); cfg[k] = constrain(cfg[k] | 0, lo, hi); }
     cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
-    if (!BOARDS[boardKey].hasClock) cfg.clock = false;   // Board ohne Uhrzeit: immer Text
     cfg.text = limitBytes(cfg.text, D.maxLen); cfg.text2 = limitBytes(cfg.text2, D.maxLen);
   }
   function ghostColor() {
@@ -281,19 +229,6 @@
       r |= (b + Math.trunc((o - b) * cfg.ghost / 100)) << sh;
     }
     return r >>> 0;
-  }
-  const clockDigits = () => cfg.chars >= 6 ? 6 : 4;
-  const dateDigits = () => cfg.rows < 2 ? 0 : cfg.chars >= 8 ? 8 : cfg.chars >= 6 ? 6 : 4;
-  const slots = () => cfg.clock ? Math.max(clockDigits(), dateDigits()) : cfg.chars;
-  const colonGap = g => g.w * 0.3;
-  const dateGaps = () => { const n = dateDigits(); return n === 0 ? 0 : n === 4 ? 1 : 2; };
-  // Englisch: 12 Stunden, ab 8 Zeichen mit AM/PM dahinter (sonst ohne); Datum MM/DD/YY
-  const ampmChars = () => cfg.lang === 'en' && cfg.chars >= 8 ? 2 : 0;
-  function neededWidth(g) {
-    if (!cfg.clock) return segTextWidth(g, cfg.chars);
-    const n = clockDigits(), a = ampmChars();
-    const t = segTextWidth(g, n + a) + (n / 2 - 1 + (a ? 1 : 0)) * colonGap(g);
-    return Math.max(t, dateDigits() ? segTextWidth(g, dateDigits()) + dateGaps() * colonGap(g) : 0);
   }
   const rowGapFor = h => Math.max(3, Math.round(h * 0.18));
   function rowY(r) {
@@ -312,7 +247,7 @@
       for (let h = LCD_H - 8; h >= 12; h--) {
         g = { h: h, w: f32(h * cfg.width / 100), t: Math.max(2, f32(h * cfg.thick / 100)), slant: f32(cfg.slant / 100) };
         const fitsH = cfg.rows * h + (cfg.rows - 1) * rowGapFor(h) <= LCD_H - 8;
-        if (fitsH && neededWidth(g) <= LCD_W - 2) break;
+        if (fitsH && segTextWidth(g, cfg.chars) <= LCD_W - 2) break;
       }
       seg.build(g);
       rowGapPx = cfg.rows > 1 ? rowGapFor(g.h) : 0;
@@ -324,58 +259,13 @@
     look();
   }
 
-  // ------------------------------------------------------------ Uhrzeit (Mitteleuropa wie TIMEZONE)
-  const tzFmt = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  function localParts(ms) {
-    const o = {};
-    for (const p of tzFmt.formatToParts(new Date(ms))) o[p.type] = p.value;
-    return o;
-  }
-  const deviceNow = () => Date.now() + timeOffset;
-  const p2 = v => String(v % 100).padStart(2, '0');
-  const clockX = w => w <= LCD_W ? Math.trunc((LCD_W - w) / 2) : LCD_W - w;
-  function drawClock() {
-    const g = seg.geo, nT = clockDigits(), nD = dateDigits(), colons = nT / 2 - 1, extra = Math.round(colonGap(g));
-    const na = ampmChars(), en = cfg.lang === 'en';
-    const y0 = rowY(0), x0 = clockX(seg.textWidth(nT + na) + (colons + (na ? 1 : 0)) * extra);
-    let d = '--------', dt = '--------', colon, pm = false;
-    if (timeValid) {
-      const ms = deviceNow(), t = localParts(ms), y = nD === 8 ? t.year : t.year.slice(2);
-      if (en) {
-        const h = +t.hour; pm = h >= 12;
-        d = String(h % 12 || 12).padStart(2, '0') + t.minute + t.second;
-        dt = t.month + t.day + y;
-      } else {
-        d = t.hour + t.minute + t.second;
-        dt = t.day + t.month + y;
-      }
-      colon = ms % 1000 < 500;
-    } else {
-      colon = millis() % 1000 < 500;
-    }
-    if (nD) {                    // wie die Firmware: gleiche Lücken wie die Uhrzeit, Punkte unten in der Lücke
-      const dg = dateGaps(), xd = nD === nT ? x0 : clockX(seg.textWidth(nD) + dg * extra), y1 = rowY(1);
-      for (let i = 0; i < nD; i++)
-        seg.drawChar(fb, LCD_W, LCD_H, xd + i * seg.advance + Math.min(Math.floor(i / 2), dg) * extra, y1, segPattern(dt[i]) | ((nD === 4 && i === 3 && !en) ? S_DP : 0));
-      for (let k = 0; k < dg; k++) {
-        const cx = xd + (2 * k + 1) * seg.advance + k * extra + (g.w + seg.advance + extra) * 0.5;
-        if (en) seg.drawSlash(fb, LCD_W, LCD_H, cx, y1, seg.advance - g.w + extra);
-        else seg.drawBaseDot(fb, LCD_W, LCD_H, cx, y1, true);
-      }
-    }
-    const ap = !timeValid ? '  ' : pm ? 'PM' : 'AM';
-    for (let i = 0; i < nT + na; i++)
-      seg.drawChar(fb, LCD_W, LCD_H, x0 + i * seg.advance + Math.floor(i / 2) * extra, y0,
-        segPattern(i < nT ? d[i] : ap[i - nT]));
-    for (let k = 0; k < colons; k++) seg.drawColon(fb, LCD_W, LCD_H, x0 + (2 * k + 1) * seg.advance + k * extra + (g.w + seg.advance + extra) * 0.5, y0, colon);
-  }
   function fadeMix(f) {
     if (f >= 1) return 16;
     if (f <= 0) return 0;
     return Math.trunc(f * f * (3 - 2 * f) * 16 + 0.5);
   }
   function drawRow(txt, y0) {
-    const n = txt.length, chars = slots();
+    const n = txt.length, chars = cfg.chars;
     if (n <= chars) {
       const x = Math.trunc((LCD_W - seg.textWidth(n)) / 2);
       for (let i = 0; i < n; i++) seg.drawChar(fb, LCD_W, LCD_H, x + i * seg.advance, y0, segPattern(txt[i]));
@@ -393,7 +283,7 @@
     let s = L('WLAN ', 'WIFI ') + cfg.apSsid;
     if (cfg.apPass) s += ' PW ' + cfg.apPass;
     s += ' IP ' + AP_IP;
-    if (cfg.ssid && timeSource === 'ntp') s += ' ' + cfg.ssid + ' ' + (cfg.host || 'textdisplay') + '-1.local IP ' + STA_IP;
+    if (cfg.ssid && online) s += ' ' + cfg.ssid + ' ' + (cfg.host || 'textdisplay') + '-1.local IP ' + STA_IP;
     return s;
   }
   function showOverlay(text, ms) { overlayText = toDisplayText(text); overlayUntil = millis() + ms; scrollPos = 0; }
@@ -411,7 +301,6 @@
       seg.drawChar(fb, LCD_W, LCD_H, Math.trunc((LCD_W - seg.textWidth(1)) / 2), Math.trunc((LCD_H - seg.cellH) / 2), segPattern(String(countdownSec)));
       return;
     }
-    if (cfg.clock && !ovl) { drawClock(); return; }
     scrollPos += dt;
     const special = overlayUntil || noText();
     const ip = txt.indexOf(' IP ');
@@ -458,7 +347,7 @@
   }
 
   // ------------------------------------------------------------ Start / Neustart
-  // initial: Seite wurde geöffnet, das Gerät läuft schon eine Weile (Uhrzeit mit WLAN also schon da)
+  // initial: Seite wurde geöffnet, das Gerät läuft schon eine Weile (also schon im WLAN)
   function boot(initial) {
     const b = BOARDS[boardKey];
     LCD_W = b.w; LCD_H = b.h;
@@ -469,8 +358,8 @@
     overlayUntil = 0; countdownSec = 0; hint = ''; scrollPos = 0; rowText = ['', ''];
     Object.assign(btn, { down: false, clicks: 0, longFired: false });
     bootAt = performance.now();
-    timeValid = false; timeSource = 'none'; timeOffset = 0;
-    ntpAt = cfg.ssid ? (initial ? 1 : millis() + 2500) : 0;   // mit WLAN: Uhrzeit aus dem Internet
+    online = false;
+    onlineAt = cfg.ssid ? (initial ? 1 : millis() + 2500) : 0;
     applyConfig(true);
   }
   function restart(delay) {
@@ -500,7 +389,7 @@
     last = ts;
     if (offUntil && ts >= offUntil) { offUntil = 0; dark(false); }
     if (!offUntil) {
-      if (ntpAt && millis() >= ntpAt) { ntpAt = 0; timeValid = true; timeSource = 'ntp'; timeOffset = 0; hint = ''; }
+      if (onlineAt && millis() >= onlineAt) { onlineAt = 0; online = true; hint = ''; }
       pollButton();
       renderFrame(dt);
       push();
@@ -517,20 +406,19 @@
     return JSON.stringify({
       text: cfg.text, text2: cfg.text2, on: cfg.on, bg: cfg.bg, ghost: cfg.ghost, chars: cfg.chars, charsmax: b.charsMax, rows: cfg.rows,
       width: cfg.width, thick: cfg.thick, slant: cfg.slant, bright: cfg.bright, speed: cfg.speed, gap: cfg.gap, fade: cfg.fade,
-      flip: cfg.flip, clock: cfg.clock, tsrc: timeValid ? timeSource : 'none', now: Math.floor(deviceNow() / 1000), board: b.name, hasclock: b.hasClock,
-      apssid: cfg.apSsid, apopen: !cfg.apPass, apip: AP_IP, lang: cfg.lang || '', staip: cfg.ssid && timeSource === 'ntp' ? STA_IP : ''
+      flip: cfg.flip, board: b.name,
+      apssid: cfg.apSsid, apopen: !cfg.apPass, apip: AP_IP, lang: cfg.lang || '', staip: cfg.ssid && online ? STA_IP : ''
     });
   }
   const NUM = ['ghost', 'chars', 'rows', 'width', 'thick', 'slant', 'bright', 'speed', 'gap', 'fade'];
   function postConfig(a) {
-    const o = { chars: cfg.chars, rows: cfg.rows, width: cfg.width, thick: cfg.thick, slant: cfg.slant, clock: cfg.clock };
+    const o = { chars: cfg.chars, rows: cfg.rows, width: cfg.width, thick: cfg.thick, slant: cfg.slant };
     if (a.has('text')) cfg.text = a.get('text');
     if (a.has('text2')) cfg.text2 = a.get('text2');
     if (a.has('on')) cfg.on = parseColor(a.get('on'));
     if (a.has('bg')) cfg.bg = parseColor(a.get('bg'));
     for (const k of NUM) if (a.has(k)) cfg[k] = toInt(a.get(k));
     if (a.has('flip')) cfg.flip = a.get('flip') === '1';
-    if (a.has('clock')) cfg.clock = a.get('clock') === '1';
     clampConfig();
     const geo = Object.keys(o).some(k => o[k] !== cfg[k]);
     applyConfig(geo);
@@ -539,17 +427,9 @@
   }
   function postDefaults() {
     const d = defaults();
-    for (const k of ['text', 'text2', 'ssid', 'nets', 'host', 'apSsid', 'apPass', 'clock', 'lang']) d[k] = cfg[k];
+    for (const k of ['text', 'text2', 'ssid', 'nets', 'host', 'apSsid', 'apPass', 'lang']) d[k] = cfg[k];
     cfg = d; applyConfig(true); saveConfig();
     log(T('Darstellung auf Standard zurückgesetzt', 'Look reset to defaults'));
-    return reply(200, 'OK');
-  }
-  function postTime(a) {
-    if (!BOARDS[boardKey].hasClock) return reply(404, 'Not found');
-    const ms = Number(a.get('t'));
-    if (!(ms >= 1.7e12)) return reply(400, 'time');
-    timeValid = true; timeSource = 'manual'; timeOffset = ms - Date.now();
-    log(T('Uhrzeit vom Browser übernommen', 'Time taken from the browser'));
     return reply(200, 'OK');
   }
   // WLAN: gespeicherte Netze, Name im Netz und Hotspot wie in der Firmware, verbunden wird nur scheinbar
@@ -571,7 +451,7 @@
     if (!n || n.length > 32 || (pw && (pw.length < 8 || pw.length > 63))) return code('invalid');
     if (!nets().includes(n)) { if (nets().length >= 8) return code('full'); nets().push(n); }
     cfg.ssid = n; saveConfig();
-    ntpAt = millis() + 2500;                       // Uhrzeit kommt dann aus dem Internet
+    onlineAt = millis() + 2500;
     log(T('WLAN gespeichert, verbinde', 'Wi-Fi saved, connecting'));
     return code('ok');
   }
@@ -598,9 +478,7 @@
     const l = a.get('lang');
     if (l !== 'de' && l !== 'en') return reply(400, 'lang');
     // wie die Firmware: nur die Sprache speichern, ungespeicherte Vorschau bleibt ungespeichert
-    const was = cfg.lang;
     cfg.lang = l; saved.lang = l;
-    if (was !== l) applyConfig(true);   // Uhr: englisch mit AM/PM, also andere Breite
     try { store.setItem(SAVE_KEY + 'cfg', JSON.stringify(saved)); } catch (e) {}
     return reply(200, 'OK');
   }
@@ -615,7 +493,6 @@
         if (path === '/api/config' && method === 'GET') resolve(reply(200, getConfig(), 'application/json'));
         else if (path === '/api/config' && method === 'POST') resolve(postConfig(a));
         else if (path === '/api/defaults' && method === 'POST') resolve(postDefaults());
-        else if (path === '/api/time' && method === 'POST') resolve(postTime(a));
         else if (path === '/api/status') resolve(reply(200, getStatus(), 'application/json'));
         else if (path === '/api/log') resolve(reply(200, lines.join('\n') + '\n'));
         else if (path === '/api/restart') { restart(800); resolve(code('ok')); }
@@ -655,15 +532,15 @@
     document.documentElement.dataset.board = k;
     clampSaved();
     boot(initial);
-    if (initial && cfg.ssid) { ntpAt = 0; timeValid = true; timeSource = 'ntp'; }
+    if (initial && cfg.ssid) { onlineAt = 0; online = true; }
     if (!initial) loadPage();   // beim Öffnen holt sich die Seite ihre Werte selbst
   }
   // Zweizeiliger Eintrag: Board-Name, darunter Auflösung und Zeichen je Zeile
   function boardItem(k) {
     const B = BOARDS[k], px = B.w + ' × ' + B.h;
     return '<span class="ddn">' + B.name + '</span><span class="ddi"><span data-l="de">' + px + ' Pixel, bis zu ' + B.charsMax +
-      ' Zeichen je Zeile' + (B.hasClock ? '' : ', ohne Uhrzeit') + '</span><span data-l="en">' + px + ' pixels, up to ' + B.charsMax +
-      ' characters per row' + (B.hasClock ? '' : ', no clock') + '</span></span>';
+      ' Zeichen je Zeile' + '</span><span data-l="en">' + px + ' pixels, up to ' + B.charsMax +
+      ' characters per row' + '</span></span>';
   }
   // Auswahlliste (listbox) statt <select>: dort kann ein Eintrag nur einzeilig sein
   function boardDropdown() {

@@ -31,29 +31,6 @@ Fertig! Der Text bleibt gespeichert, auch wenn das Display ausgesteckt wird.
 
 Danach kann das Handy wieder mit dem gewohnten WLAN verbunden werden.
 
-## Uhrzeit anzeigen (statt Text)
-Nur beim Waveshare ESP32-S2-LCD-0.96; das LILYGO T-Display-S3 zeigt nur Text.
-
-1. Auf der Einstellungsseite im Abschnitt **Uhrzeit** den Haken bei
-   **„Uhrzeit statt Text anzeigen“** setzen.
-2. Das Display zeigt jetzt Stunden und Minuten mittig (z. B. 08:05), der Doppelpunkt blinkt im Sekundentakt. Ist **2 Zeilen**
-   eingestellt, steht darunter das Datum (Tag.Monat.), ebenfalls mittig. Mit
-   6 Zeichen je Zeile kommen Sekunden und Jahr dazu (z. B. 08:05:30 und 13.12.26). Auf Englisch
-   zeigt die Uhr 12 Stunden und das Datum als Monat/Tag/Jahr (z. B. 08:05 und 12/13/26). Die Uhr nutzt dann
-   beide Zeilen, die Texte der Zeilen 1 und 2 bleiben gespeichert.
-   Solange die Uhrzeit noch nicht gestellt ist, steht dort `--:--`.
-
-**Woher kommt die Uhrzeit?**
-- **Ohne Internet:** Beim Öffnen der Einstellungsseite übernimmt das Display die Uhrzeit
-  automatisch vom Handy. Mit **„Uhrzeit vom Handy übernehmen“** geht das jederzeit noch einmal.
-  Danach läuft die Uhr im Display selbst weiter. Nach dem Ausstecken ist sie wieder weg und muss
-  neu übernommen werden (einfach die Einstellungsseite öffnen).
-- **Mit Internet:** Ist im Abschnitt **WLAN** ein vorhandenes WLAN (z. B. zu Hause) eingetragen, holt sich das Display die
-  Uhrzeit selbst aus dem Internet, auch nach dem Ausstecken.
-
-Die Uhr zeigt deutsche Zeit und stellt Sommer- und Winterzeit selbst um. Zurück zum Text:
-Haken entfernen oder einfach einen neuen Text eintippen.
-
 ## Was sonst noch geht
 Weiter unten auf der Seite lässt sich Folgendes einstellen. Jede Änderung
 ist sofort auf dem Display zu sehen, gespeichert wird automatisch.
@@ -63,7 +40,7 @@ ist sofort auf dem Display zu sehen, gespeichert wird automatisch.
   ihre Helligkeit (0 = ganz ausblenden).
 - **Zeilen:** eine oder zwei Zeilen, beide gleich groß. Bei zwei Zeilen hat jede Zeile ein eigenes
   Textfeld (**Zeile 1**, **Zeile 2**); eine zu lange Zeile läuft für sich als Lauftext durch.
-- **Zeichen je Zeile (Schriftgröße):** 3 bis 6 Zeichen, beim LILYGO T-Display-S3 bis 8 (Uhrzeit mit 6: mit Sekunden und Jahr)
+- **Zeichen je Zeile (Schriftgröße):** 3 bis 6 Zeichen, beim LILYGO T-Display-S3 bis 8
 - **Schriftform:** Breite, Strichstärke, Schrägstellung
 - **Helligkeit**
 - **Lauftext:** Geschwindigkeit, Anzahl der Leerstellen, bevor der Text von vorn beginnt, und
@@ -118,4 +95,3 @@ Die Taste **RESET** (beim LILYGO T-Display-S3: **RST**) startet das Display neu.
 | WLAN `Textdisplay` taucht nicht auf | Display aus- und wieder einstecken, 10 Sekunden warten. |
 | Seite lädt nicht | Prüfen, ob das Handy noch mit `Textdisplay` verbunden ist. Mobile Daten kurz ausschalten. |
 | Schrift steht auf dem Kopf | BOOT-Taste einmal drücken. |
-| Uhr zeigt `--:--` oder falsche Zeit | Einstellungsseite öffnen und **„Uhrzeit vom Handy übernehmen“** tippen. |

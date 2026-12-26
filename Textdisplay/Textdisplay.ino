@@ -1,5 +1,5 @@
 // Textdisplay
-// Text (oder Uhrzeit) im Stil einer 16-Segment-Anzeige, einstellbar per Weboberflaeche
+// Text im Stil einer 16-Segment-Anzeige, einstellbar per Weboberflaeche
 // oder serieller Konsole (USB). Unterstuetzte Boards (Auswahl automatisch ueber den Chip):
 //   - Waveshare ESP32-S2-LCD-0.96 (Standard)
 //       Arduino IDE: Board "ESP32S2 Dev Module", "USB CDC On Boot: Enabled"
@@ -11,9 +11,6 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <Preferences.h>
-#include <time.h>
-#include <sys/time.h>
-#include "esp_sntp.h"
 
 #include "display.h"
 #include "seg16.h"
@@ -23,7 +20,7 @@
 #include "webpage.h"
 #include "font.h"      // Raleway (verkleinert) fuer die Einstellungsseite, auch ohne Internet
 
-#define FIRMWARE_VERSION "1.0.0"
+#define FIRMWARE_VERSION "1.1.0"
 // Grundversion, die letzte Stelle zählt der Bau selbst hoch: tools/version.py
 #ifdef BUILD_VERSION
 #define VERSION_TEXT_(x) #x
@@ -37,15 +34,9 @@
 #define DEFAULT_AP_PASS ""          // leer = offener Hotspot ohne Passwort
 #define BUTTON_PIN      0      // BOOT-Taste
 #define MAX_TEXT_LEN    200
-#define TIMEZONE        "CET-1CEST,M3.5.0,M10.5.0/3"   // Mitteleuropaeische Zeit inkl. Sommerzeit
-#define NTP_SERVER1     "pool.ntp.org"
-#define NTP_SERVER2     "time.google.com"
 #define STR_(x) #x
 #define STR(x) STR_(x)
 #define CHARS_MAX_STR STR(CHARS_MAX)
-
-// Steht vor der ersten Funktion, sonst findet die Arduino IDE den Typ nicht (sie setzt dort ihre Prototypen ein)
-enum TimeSource { TIME_NONE, TIME_NTP, TIME_MANUAL };
 
 struct Config {
   String text = DEFAULT_TEXT;  // Text (zweizeilig: obere Zeile)
@@ -63,7 +54,6 @@ struct Config {
   int gap = 3;                 // Lauftext: Leerstellen vor dem Neustart
   int fade = 150;              // Lauftext: Ueberblendung je Schritt in ms (0 = aus)
   bool flip = true;            // Anzeige um 180 Grad gedreht
-  bool clock = false;          // Uhrzeit statt Text anzeigen
   String apSsid = DEFAULT_AP_SSID, apPass = DEFAULT_AP_PASS;
   String lang;                 // Sprache fuer Display-Meldungen und Konsole: "de", "en" oder leer (noch nicht gewaehlt = Deutsch)
 };
@@ -86,8 +76,6 @@ static double scrollPos = 0;   // Laufzeit des aktuellen Inhalts in Sekunden
 static String rowText[2];      // zweizeilig: umgewandelter Text je Zeile
 static int rowGapPx = 0;       // Abstand zwischen den beiden Zeilen
 static uint32_t lastFrame = 0;
-// Herkunft der Uhrzeit: keine, per NTP aus dem Internet oder vom Handy/Browser uebernommen
-static volatile TimeSource timeSource = TIME_NONE;
 
 // ---------------------------------------------------------------- Einstellungen
 
@@ -108,7 +96,6 @@ static void loadConfig() {
   cfg.gap    = prefs.getInt("gapc", cfg.gap);
   cfg.fade   = prefs.getInt("fade", cfg.fade);
   cfg.flip   = prefs.getBool("flip", cfg.flip);
-  cfg.clock  = prefs.getBool("clock", cfg.clock);
   cfg.apSsid = prefs.getString("apssid", cfg.apSsid);
   cfg.apPass = prefs.getString("appass", cfg.apPass);
   cfg.lang   = prefs.getString("lang", cfg.lang);
@@ -132,7 +119,6 @@ static void saveConfig() {
   prefs.putInt("gapc", cfg.gap);
   prefs.putInt("fade", cfg.fade);
   prefs.putBool("flip", cfg.flip);
-  prefs.putBool("clock", cfg.clock);
   prefs.putString("apssid", cfg.apSsid);
   prefs.putString("appass", cfg.apPass);
   prefs.putString("lang", cfg.lang);
@@ -183,43 +169,8 @@ static void clampConfig() {
   cfg.fade   = constrain(cfg.fade, 0, 500);
   cfg.ghost  = constrain(cfg.ghost, 0, 30);
   cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
-  if (!HAS_CLOCK) cfg.clock = false;   // Board ohne Uhrzeit: immer Text
   if (cfg.text.length() > MAX_TEXT_LEN) cfg.text = cfg.text.substring(0, MAX_TEXT_LEN);
   if (cfg.text2.length() > MAX_TEXT_LEN) cfg.text2 = cfg.text2.substring(0, MAX_TEXT_LEN);
-}
-
-// Uhrzeit-Modus: Ziffern je Zeile haengen von "Zeichen je Zeile" ab.
-// Uhrzeit: bis 5 Zeichen HH:MM, ab 6 HH:MM:SS.
-// Datum (nur zweizeilig): bis 5 TT.MM., 6-7 TT.MM.JJ, ab 8 TT.MM.JJJJ.
-static int clockDigits() { return cfg.chars >= 6 ? 6 : 4; }
-static int dateDigits()  { return cfg.rows < 2 ? 0 : cfg.chars >= 8 ? 8 : cfg.chars >= 6 ? 6 : 4; }
-
-// Anzahl der Zeichenplaetze: im Uhrzeit-Modus die breitere Zeile, sonst wie eingestellt
-static int slots() { return cfg.clock ? max(clockDigits(), dateDigits()) : cfg.chars; }
-
-// Zusaetzlicher Abstand je Doppelpunkt der Uhrzeit (und je Punkt im Datum)
-static float colonGap(const SegGeometry &g) { return g.w * 0.3f; }
-
-// Luecken im Datum wie bei der Uhrzeit: TT.MM. eine (der letzte Punkt ist der Dezimalpunkt),
-// TT.MM.JJ und TT.MM.JJJJ zwei. So stehen die Ziffern von Uhrzeit und Datum untereinander.
-static int dateGaps() { int n = dateDigits(); return n == 0 ? 0 : n == 4 ? 1 : 2; }
-
-// Englisch: 12-Stunden-Uhr. Ab 8 Zeichen steht "AM"/"PM" ausgeschrieben dahinter (mit einer
-// Luecke davor), bei weniger Zeichen passt es nicht und entfaellt.
-// Datum dann MM/DD, MM/DD/YY bzw. MM/DD/YYYY.
-static int ampmChars() { return langEn() && cfg.chars >= 8 ? 2 : 0; }
-
-// Breite der Uhrzeit-Zeile (mit Platz fuer die Doppelpunkte und ggf. AM/PM)
-static float clockWidth(const SegGeometry &g) {
-  int n = clockDigits(), a = ampmChars();
-  return segTextWidth(g, n + a) + (n / 2 - 1 + (a ? 1 : 0)) * colonGap(g);
-}
-
-// Breite der breitesten Zeile bei Geometrie g
-static float neededWidth(const SegGeometry &g) {
-  if (!cfg.clock) return segTextWidth(g, cfg.chars);
-  float t = clockWidth(g);
-  return max(t, dateDigits() ? segTextWidth(g, dateDigits()) + dateGaps() * colonGap(g) : 0.0f);
 }
 
 // Abstand zwischen den Zeilen bei zweizeiliger Anzeige
@@ -252,7 +203,7 @@ static void applyConfig(bool geometryChanged) {
       g.t = max(2.0f, h * cfg.thick / 100.0f);
       g.slant = cfg.slant / 100.0f;
       bool fitsH = cfg.rows * h + (cfg.rows - 1) * rowGapFor(h) <= LCD_H - 8;
-      if (fitsH && neededWidth(g) <= LCD_W - 2) break;
+      if (fitsH && segTextWidth(g, cfg.chars) <= LCD_W - 2) break;
     }
     seg.build(g);
     rowGapPx = cfg.rows > 1 ? rowGapFor((int)g.h) : 0;
@@ -276,71 +227,6 @@ static uint32_t parseColor(String s) {
 
 static String networkInfo();
 
-static bool timeValid() { return time(nullptr) > 1700000000; }   // nach Nov. 2023 = gestellt
-
-// Linke Kante fuer einen Block der Breite w: mittig, wenn er passt, sonst rechtsbuendig
-// (dann bleiben Minuten/Sekunden bzw. Monat/Jahr sichtbar)
-static int clockX(int w) { return w <= LCD_W ? (LCD_W - w) / 2 : LCD_W - w; }
-
-// Uhrzeit HH:MM bzw. HH:MM:SS mit blinkenden Doppelpunkten. Noch nicht gestellt: "--:--".
-// Englisch: 12 Stunden mit AM/PM und Datum mit Schraegstrichen, Monat zuerst (siehe ampmChars).
-// Zweizeilig: darunter das Datum TT.MM., TT.MM.JJ oder TT.MM.JJJJ, mit denselben Luecken wie
-// die Uhrzeit (Punkte unten in der Luecke). Gleich viele Ziffern: beide Zeilen stehen genau
-// untereinander; sonst jede Zeile mittig.
-static void drawClock() {
-  const SegGeometry &g = seg.geometry();
-  int nT = clockDigits(), nD = dateDigits(), colons = nT / 2 - 1, dg = dateGaps();
-  int extra = (int)lroundf(colonGap(g));
-  int y0 = rowY(0);
-  int na = ampmChars();
-  bool en = langEn(), pm = false;
-  int x0 = clockX(seg.textWidth(nT + na) + (colons + (na ? 1 : 0)) * extra);
-  char d[16] = "--------", dt[16] = "--------";
-  bool colon;
-  struct timeval tv;
-  gettimeofday(&tv, nullptr);
-  if (timeValid()) {
-    struct tm tm;
-    localtime_r(&tv.tv_sec, &tm);
-    int year = 1900 + tm.tm_year, a = tm.tm_mday % 100, b = (tm.tm_mon + 1) % 100;
-    if (en) {                                                  // 12 Stunden, Monat vor Tag
-      pm = tm.tm_hour >= 12;
-      int h12 = tm.tm_hour % 12 == 0 ? 12 : tm.tm_hour % 12;
-      snprintf(d, sizeof d, "%02d%02d%02d", h12, tm.tm_min % 100, tm.tm_sec % 100);
-      int t = a; a = b; b = t;
-    } else {
-      snprintf(d, sizeof d, "%02d%02d%02d", tm.tm_hour % 100, tm.tm_min % 100, tm.tm_sec % 100);
-    }
-    if (nD == 8) snprintf(dt, sizeof dt, "%02d%02d%04d", a, b, year % 10000);
-    else         snprintf(dt, sizeof dt, "%02d%02d%02d", a, b, year % 100);
-    colon = tv.tv_usec < 500000;
-  } else {
-    colon = millis() % 1000 < 500;
-  }
-  if (nD) {
-    int xd = nD == nT ? x0 : clockX(seg.textWidth(nD) + dg * extra);
-    int y1 = rowY(1);
-    for (int i = 0; i < nD; i++)
-      seg.drawChar(fb, LCD_W, LCD_H, xd + i * seg.advance + min(i / 2, dg) * extra, y1,
-                   segPattern(dt[i]) | ((nD == 4 && i == 3 && !en) ? (uint32_t)S_DP : 0u));
-    for (int k = 0; k < dg; k++) {
-      float cx = xd + (2 * k + 1) * seg.advance + k * extra + (g.w + seg.advance + extra) * 0.5f;
-      if (en) seg.drawSlash(fb, LCD_W, LCD_H, cx, y1, seg.advance - g.w + extra);
-      else    seg.drawBaseDot(fb, LCD_W, LCD_H, cx, y1, true);
-    }
-  }
-  // AM/PM hinter der Uhrzeit, mit Luecke wie nach einem Doppelpunkt (i / 2 * extra)
-  const char *ap = !timeValid() ? "  " : pm ? "PM" : "AM";
-  for (int i = 0; i < nT + na; i++)
-    seg.drawChar(fb, LCD_W, LCD_H, x0 + i * seg.advance + (i / 2) * extra, y0,
-                 segPattern(i < nT ? d[i] : ap[i - nT]));
-  // Doppelpunkte mittig zwischen den Zweiergruppen
-  for (int k = 0; k < colons; k++) {
-    float cx = x0 + (2 * k + 1) * seg.advance + k * extra + (g.w + seg.advance + extra) * 0.5f;
-    seg.drawColon(fb, LCD_W, LCD_H, cx, y0, colon);
-  }
-}
-
 // Weicher Verlauf fuer Ueberblendungen: Anteil 0..1 -> Mischstufe 0..16
 static int fadeMix(float f) {
   if (f >= 1.0f) return 16;
@@ -353,7 +239,7 @@ static int fadeMix(float f) {
 // Leerstellen, jeder Schritt kurz ueberblendet).
 static void drawRow(const String &txt, int y0) {
   int n = txt.length();
-  int chars = slots();
+  int chars = cfg.chars;
   if (n <= chars) {
     int x = (LCD_W - seg.textWidth(n)) / 2;
     for (int i = 0; i < n; i++)
@@ -395,12 +281,6 @@ static void renderFrame(float dt) {
   if (countdownSec > 0) {                   // Reset-Countdown: nur die Ziffer, zentriert
     int x = (LCD_W - seg.textWidth(1)) / 2, y = (LCD_H - seg.cellH) / 2;
     seg.drawChar(fb, LCD_W, LCD_H, x, y, segPattern('0' + countdownSec));
-    lcd.push(fb);
-    return;
-  }
-
-  if (cfg.clock && !(overlayUntil && millis() < overlayUntil)) {
-    drawClock();
     lcd.push(fb);
     return;
   }
@@ -504,11 +384,7 @@ static void handleGetConfig() {
   j += "\"bright\":" + String(cfg.bright) + ",\"speed\":" + String(cfg.speed) + ",";
   j += "\"gap\":" + String(cfg.gap) + ",\"fade\":" + String(cfg.fade) + ",\"flip\":" + String(cfg.flip ? "true" : "false") + ",";
   j += "\"flip0\":" + String(Config().flip ? "true" : "false") + ",";   // Standardlage (Vorschau dreht nur bei Abweichung)
-  j += "\"clock\":" + String(cfg.clock ? "true" : "false") + ",";
-  j += "\"tsrc\":\"" + String(!timeValid() ? "none" : timeSource == TIME_NTP ? "ntp" : "manual") + "\",";
-  j += "\"now\":" + String((uint32_t)time(nullptr)) + ",";
   j += "\"board\":\"" BOARD_NAME "\",";
-  j += "\"hasclock\":" + String(HAS_CLOCK ? "true" : "false") + ",";
   j += "\"apssid\":\"" + jsonEscape(cfg.apSsid) + "\",";
   j += "\"apopen\":" + String(cfg.apPass.isEmpty() ? "true" : "false") + ",";
   j += "\"apip\":\"" + WiFi.softAPIP().toString() + "\",";
@@ -519,7 +395,6 @@ static void handleGetConfig() {
 
 static void handlePostConfig() {
   int oc = cfg.chars, orw = cfg.rows, ow = cfg.width, ot = cfg.thick, os = cfg.slant;
-  bool ock = cfg.clock;
   if (server.hasArg("text"))   cfg.text = server.arg("text");
   if (server.hasArg("text2"))  cfg.text2 = server.arg("text2");
   if (server.hasArg("on"))     cfg.on = parseColor(server.arg("on"));
@@ -535,9 +410,8 @@ static void handlePostConfig() {
   if (server.hasArg("gap"))    cfg.gap = server.arg("gap").toInt();
   if (server.hasArg("fade"))   cfg.fade = server.arg("fade").toInt();
   if (server.hasArg("flip"))   cfg.flip = server.arg("flip") == "1";
-  if (server.hasArg("clock"))  cfg.clock = server.arg("clock") == "1";
   clampConfig();
-  bool geo = oc != cfg.chars || orw != cfg.rows || ow != cfg.width || ot != cfg.thick || os != cfg.slant || ock != cfg.clock;
+  bool geo = oc != cfg.chars || orw != cfg.rows || ow != cfg.width || ot != cfg.thick || os != cfg.slant;
   applyConfig(geo);
   if (!server.hasArg("live")) saveConfig();   // "live" = nur Vorschau beim Schieben
   server.send(200, "text/plain", "OK");
@@ -548,7 +422,6 @@ static void resetLookToDefaults() {
   Config d;
   d.text = cfg.text; d.text2 = cfg.text2;
   d.apSsid = cfg.apSsid; d.apPass = cfg.apPass;
-  d.clock = cfg.clock;
   d.lang = cfg.lang;
   cfg = d;
   applyConfig(true);
@@ -566,29 +439,6 @@ static void factoryErase() {
 static void handlePostDefaults() {
   resetLookToDefaults();
   server.send(200, "text/plain", "OK");
-}
-
-// Uhrzeit setzen (UTC-Sekunden seit 1970, mit Nachkommastellen). Danach zaehlt die
-// interne Uhr des ESP32 selbst weiter.
-static void setTimeEpoch(double t, TimeSource src) {
-  struct timeval tv;
-  tv.tv_sec = (time_t)t;
-  tv.tv_usec = (suseconds_t)((t - (double)tv.tv_sec) * 1e6);
-  settimeofday(&tv, nullptr);
-  timeSource = src;
-}
-
-// Vom Browser: "t" = Date.now() in Millisekunden
-static void handlePostTime() {
-  double ms = server.arg("t").toDouble();
-  if (ms < 1.7e12) { server.send(400, "text/plain", "time"); return; }   // Fehlercodes: die Seite zeigt den Text in ihrer Sprache
-  setTimeEpoch(ms / 1000.0, TIME_MANUAL);
-  Serial.println(L("Uhrzeit vom Browser uebernommen", "Time taken from the browser"));
-  server.send(200, "text/plain", "OK");
-}
-
-static void onNtpSync(struct timeval *) {
-  timeSource = TIME_NTP;
 }
 
 static uint32_t restartAt = 0;                   // Neustart über die Seite
@@ -663,7 +513,6 @@ static void handlePostLang() {
     cfg.lang = l;
     // nur die Sprache speichern: noch nicht gespeicherte Vorschau-Werte bleiben ungespeichert
     prefs.begin("textdisplay", false); prefs.putString("lang", cfg.lang); prefs.end();
-    applyConfig(true);   // Uhr: englisch mit AM/PM, also andere Breite
     net::setEnglish(langEn());
     Serial.println(L("Sprache: Deutsch", "Language: English"));
   }
@@ -683,14 +532,6 @@ static void setupNetwork() {
   prefs.end();
   net::setEnglish(langEn());
   net::begin(cfg.apSsid, cfg.apPass, oldSsid, oldPass);
-
-  // Zeitzone immer setzen; NTP wartet selbst, bis ein WLAN mit Internet da ist.
-  setenv("TZ", TIMEZONE, 1);
-  tzset();
-  if (HAS_CLOCK) {
-    sntp_set_time_sync_notification_cb(onNtpSync);
-    configTzTime(TIMEZONE, NTP_SERVER1, NTP_SERVER2);
-  }
 
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html", INDEX_HTML); });
   // Schrift liegt in der Firmware, damit die Seite auch im Hotspot ohne Internet gleich aussieht.
@@ -721,7 +562,6 @@ static void setupNetwork() {
   server.on("/api/hotspot", HTTP_POST, handlePostHotspot);
   server.on("/api/host", HTTP_POST, [] { result(names::set(server.arg("name")) ? "ok" : "badname"); });
   server.on("/api/defaults", HTTP_POST, handlePostDefaults);
-  if (HAS_CLOCK) server.on("/api/time", HTTP_POST, handlePostTime);
   server.on("/api/lang", HTTP_POST, handlePostLang);
   server.onNotFound(handleNotFound);
   server.begin();
@@ -738,13 +578,8 @@ static void printHelp() {
     "  /color <RRGGBB>       segment color (e.g. /color 2060FF)\n"
     "  /background <RRGGBB>  background color\n"
     "  /ghost <0-30>         brightness of unlit segments in % (0 = off)\n"
-#if HAS_CLOCK
-    "  /chars <3-" CHARS_MAX_STR ">         characters per row (clock: from 6 with seconds and year)\n"
-    "  /rows <1|2>           one or two rows (two rows with the clock: date below)\n"
-#else
     "  /chars <3-" CHARS_MAX_STR ">         characters per row\n"
     "  /rows <1|2>           one or two rows\n"
-#endif
     "  /width <30-90>        character width in % of the height\n"
     "  /thickness <5-20>     stroke thickness in % of the height\n"
     "  /slant <0-30>         slant in %\n"
@@ -753,10 +588,6 @@ static void printHelp() {
     "  /gap <0-10>           blanks before the scrolling text restarts\n"
     "  /fade <0-500>         cross-fade per scroll step in ms (0 = off)\n"
     "  /flip <0|1>           rotate the display by 180 degrees\n"
-#if HAS_CLOCK
-    "  /clock <0|1>          show the time instead of the text\n"
-    "  /time [HH:MM[:SS]]    show the time or set it by hand\n"
-#endif
     "  /wifi <SSID> [pass]   connect to a Wi-Fi network (without SSID: forget all networks)\n"
     "  /hotspot <SSID> [PW]  set up the own hotspot (without PW = open, else min. 8 characters)\n"
     "  /lang <de|en>         language of console and display messages (Sprache)\n"
@@ -773,13 +604,8 @@ static void printHelp() {
     "  /color <RRGGBB>       Leuchtfarbe (z.B. /color 2060FF)\n"
     "  /background <RRGGBB>  Hintergrundfarbe\n"
     "  /ghost <0-30>         Helligkeit unbeleuchteter Segmente in % (0 = aus)\n"
-#if HAS_CLOCK
-    "  /chars <3-" CHARS_MAX_STR ">         Zeichen je Zeile (Uhrzeit: ab 6 mit Sekunden und Jahr)\n"
-    "  /rows <1|2>           ein- oder zweizeilig (zweizeilig mit Uhrzeit: darunter das Datum)\n"
-#else
     "  /chars <3-" CHARS_MAX_STR ">         Zeichen je Zeile\n"
     "  /rows <1|2>           ein- oder zweizeilig\n"
-#endif
     "  /width <30-90>        Zeichenbreite in % der Hoehe\n"
     "  /thickness <5-20>     Strichstaerke in % der Hoehe\n"
     "  /slant <0-30>         Schraegstellung in %\n"
@@ -788,10 +614,6 @@ static void printHelp() {
     "  /gap <0-10>           Leerstellen vor Neustart des Lauftexts\n"
     "  /fade <0-500>         Ueberblendung je Lauftext-Schritt in ms (0 = aus)\n"
     "  /flip <0|1>           Anzeige um 180 Grad drehen\n"
-#if HAS_CLOCK
-    "  /clock <0|1>          Uhrzeit statt Text anzeigen\n"
-    "  /time [HH:MM[:SS]]    Uhrzeit anzeigen bzw. von Hand stellen\n"
-#endif
     "  /wifi <SSID> [Passw]  mit WLAN verbinden (ohne SSID: alle vergessen)\n"
     "  /hotspot <SSID> [PW]  eigenen Hotspot einstellen (ohne PW = offen, sonst min. 8 Zeichen)\n"
     "  /lang <de|en>         Sprache von Konsole und Display-Meldungen (language)\n"
@@ -802,21 +624,11 @@ static void printHelp() {
     "  /help                 diese Hilfe"));
 }
 
-static void printTime() {
-  if (!timeValid()) { Serial.println(L("Uhrzeit: noch nicht gestellt", "Time: not set yet")); return; }
-  time_t now = time(nullptr);
-  struct tm tm;
-  localtime_r(&now, &tm);
-  Serial.printf(L("Uhrzeit: %02d.%02d.%04d %02d:%02d:%02d (%s)\n", "Time: %02d.%02d.%04d %02d:%02d:%02d (%s)\n"), tm.tm_mday, tm.tm_mon + 1, tm.tm_year + 1900,
-                tm.tm_hour, tm.tm_min, tm.tm_sec, timeSource == TIME_NTP ? "NTP" : L("manuell", "manual"));
-}
-
 static void printInfo() {
   Serial.println(F("Textdisplay " FIRMWARE_VERSION));
   Serial.printf("Board: %s\n", BOARD_NAME);
-  Serial.printf(L("Anzeige: %s, Text: %s\n", "Shows: %s, text: %s\n"), cfg.clock ? L("Uhrzeit", "time") : "Text", cfg.text.c_str());
+  Serial.printf("Text: %s\n", cfg.text.c_str());
   if (cfg.rows > 1) Serial.printf(L("Text Zeile 2: %s\n", "Text row 2: %s\n"), cfg.text2.c_str());
-  if (HAS_CLOCK) printTime();
   Serial.printf(L("Farbe %06X, Hintergrund %06X, unbeleuchtet %d%%\n", "Color %06X, background %06X, unlit %d%%\n"), (unsigned)cfg.on, (unsigned)cfg.bg, cfg.ghost);
   Serial.printf(L("Zeilen %d, Zeichen je Zeile %d (max. %d), Breite %d%%, Staerke %d%%, Schraeg %d%%, Hell %d%%\n",
                   "Rows %d, characters per row %d (max. %d), width %d%%, thickness %d%%, slant %d%%, brightness %d%%\n"),
@@ -885,25 +697,6 @@ static void handleCommand(String line) {
   else if (cmd == "gap" && num) cfg.gap = arg.toInt();
   else if (cmd == "fade" && num) cfg.fade = arg.toInt();
   else if (cmd == "flip" && flag) cfg.flip = arg == "1";
-  else if (!HAS_CLOCK && (cmd == "clock" || cmd == "time")) { Serial.println(L("Dieses Board hat keine Uhrzeit.", "This board has no clock.")); return; }
-  else if (cmd == "clock" && flag) { cfg.clock = arg == "1"; geo = true; }
-  else if (cmd == "time" && none) { printTime(); return; }
-  else if (cmd == "time") {
-    int hh, mm, ss = 0;
-    if (sscanf(arg.c_str(), "%d:%d:%d", &hh, &mm, &ss) < 2 || hh > 23 || mm > 59 || ss > 59 || hh < 0 || mm < 0 || ss < 0) {
-      Serial.println(L("Fehler: /time HH:MM oder /time HH:MM:SS", "Error: /time HH:MM or /time HH:MM:SS"));
-      return;
-    }
-    // Datum beibehalten, falls bekannt; sonst ein beliebiges Datum (Winterzeit)
-    time_t now = time(nullptr);
-    struct tm tm;
-    if (timeValid()) localtime_r(&now, &tm);
-    else { memset(&tm, 0, sizeof tm); tm.tm_year = 2026 - 1900; tm.tm_mday = 1; }
-    tm.tm_hour = hh; tm.tm_min = mm; tm.tm_sec = ss; tm.tm_isdst = -1;
-    setTimeEpoch((double)mktime(&tm), TIME_MANUAL);
-    printTime();
-    return;
-  }
   else if ((cmd == "wifi" || cmd == "hotspot") && !none) {
     int s2 = arg.indexOf(' ');
     String ssid = s2 < 0 ? arg : arg.substring(0, s2);

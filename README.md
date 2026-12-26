@@ -2,7 +2,7 @@
 
 🇩🇪 **Deutsch** · 🇬🇧 [English](README.en.md)
 
-Kleines Display, das einen frei einstellbaren Text oder die Uhrzeit im Stil einer **16-Segment-Anzeige** zeigt, für das
+Kleines Display, das einen frei einstellbaren Text im Stil einer **16-Segment-Anzeige** zeigt, für das
 **Waveshare ESP32-S2-LCD-0.96** und das **LILYGO T-Display-S3**.
 
 ![Vorschau](docs/readme/display.png)
@@ -25,14 +25,6 @@ Wahlweise ist die Anzeige **zweizeilig** (beide Zeilen gleich groß, gleich viel
 Jede Zeile bekommt dann ihren eigenen Text (Weboberfläche: Felder „Zeile 1“ und „Zeile 2“, Konsole:
 `/text2` für die untere Zeile); ist eine Zeile zu lang, läuft sie für sich als Lauftext durch. Das
 T-Display-S3 schafft bis zu 8 Zeichen je Zeile, das kleine Display bis zu 6.
-
-Statt des Textes kann das Display auch die **Uhrzeit** (Stunden:Minuten mit führender Null, z. B. 08:05, blinkender Doppelpunkt; zweizeilig darunter das Datum;
-beides mittig; mit 6 Zeichen je Zeile mit Sekunden und Jahr)
-anzeigen. Die Uhrzeit gibt es nur auf dem Waveshare ESP32-S2-LCD-0.96; das T-Display-S3 zeigt nur Text.
-Ist die Sprache auf Englisch gestellt, gilt das englische Format: 12 Stunden und das Datum
-als Monat/Tag/Jahr (z. B. 08:05 und 12/13/26). Die Uhrzeit kommt automatisch per **NTP** aus dem Internet, sobald ein WLAN eingetragen
-ist. Ohne Internet wird sie mit einem Klick **vom Handy bzw. Browser übernommen** und läuft dann im
-Display selbst weiter (Zeitzone Deutschland, Sommer-/Winterzeit automatisch).
 
 ## Installation
 
@@ -66,8 +58,7 @@ Nach dem Flashen einmal **RESET** drücken (beim T-Display-S3 heißt die Taste *
 2. Mit dem Handy verbinden. Die Einstellungsseite öffnet sich meist automatisch (Captive Portal),
    sonst im Browser **http://192.168.4.1** aufrufen.
 3. Dort lassen sich Text, Farben, Zeichengröße, Breite, Strichstärke, Schrägstellung, Helligkeit,
-   Lauftext-Tempo, Abstand, Überblendung und Drehung einstellen. Im Abschnitt *Uhrzeit* lässt sich die
-   Uhr einschalten und die Uhrzeit vom Handy übernehmen. Änderungen wirken sofort und werden
+   Lauftext-Tempo, Abstand, Überblendung und Drehung einstellen. Änderungen wirken sofort und werden
    automatisch gespeichert.
 4. Optional kann im Abschnitt *WLAN* ein vorhandenes WLAN (z. B. zu Hause) eingetragen werden. Das Display ist dann
    zusätzlich unter **http://textdisplay.local** (bzw. seiner IP-Adresse) erreichbar.
@@ -101,8 +92,8 @@ unverändert. `/help` zeigt alle Befehle.
 | `/color <RRGGBB>` | Leuchtfarbe, z. B. `/color 2060FF` | Hex-Farbe | `FF3010` |
 | `/background <RRGGBB>` | Hintergrundfarbe | Hex-Farbe | `000000` |
 | `/ghost <n>` | Helligkeit der unbeleuchteten Segmente in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet | 0 – 30 | `6` |
-| `/chars <n>` | Zeichen je Zeile (bestimmt die Schriftgröße; Uhrzeit mit 6: mit Sekunden und Jahr) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
-| `/rows <1\|2>` | ein- oder zweizeilig, beide Zeilen gleich groß, jede mit eigenem Text; mit Uhrzeit steht darunter das Datum | 1 / 2 | `1` |
+| `/chars <n>` | Zeichen je Zeile (bestimmt die Schriftgröße) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
+| `/rows <1\|2>` | ein- oder zweizeilig, beide Zeilen gleich groß, jede mit eigenem Text | 1 / 2 | `1` |
 | `/width <n>` | Zeichenbreite in % der Höhe | 30 – 90 | `66` |
 | `/thickness <n>` | Strichstärke in % der Höhe | 5 – 20 | `9` |
 | `/slant <n>` | Schrägstellung in % | 0 – 30 | `8` |
@@ -111,9 +102,6 @@ unverändert. `/help` zeigt alle Befehle.
 | `/gap <n>` | Leerstellen, bevor der Lauftext neu beginnt | 0 – 10 | `3` |
 | `/fade <n>` | Überblendung je Lauftext-Schritt in ms, `0` = aus (höchstens die halbe Schrittdauer) | 0 – 500 | `150` |
 | `/flip <0\|1>` | Anzeige um 180° drehen | 0 / 1 | `1` |
-| `/clock <0\|1>` | Uhrzeit statt Text anzeigen (mit führender Null, z. B. `09:05`; ab 6 Zeichen mit Sekunden) | 0 / 1 | `0` |
-| `/time` | Uhrzeit und ihre Quelle anzeigen (Internet, manuell, nicht gestellt) | | |
-| `/time <HH:MM[:SS]>` | Uhrzeit von Hand stellen, z. B. `/time 14:30` | | |
 | `/wifi <SSID> [Passwort]` | WLAN speichern und verbinden, bis zu 8 Netze; `/wifi` allein vergisst alle | | – |
 | `/hotspot <SSID> [Passwort]` | eigenen Hotspot einstellen; ohne Passwort offen | Passwort min. 8 Zeichen | `Textdisplay`, offen |
 | `/lang <de\|en>` | Sprache der Konsole und der Meldungen auf dem Display (z. B. WLAN-Info); die Einstellungsseite stellt sie beim Umschalten der Sprache mit um | de / en | beim ersten Öffnen der Einstellungsseite deren Sprache, bis dahin Deutsch |

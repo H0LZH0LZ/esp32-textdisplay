@@ -68,7 +68,7 @@ def defaults(ino):
         d[name] = (val == 'true') if typ == 'bool' else int(val, 0)
     for name, macro in re.findall(r'(\w+)\s*=\s*(DEFAULT_\w+)', m.group(1)):
         d[name] = defs.get(macro, '')
-    for k in ('on', 'bg', 'chars', 'rows', 'width', 'thick', 'slant', 'bright', 'speed', 'gap', 'fade', 'ghost', 'flip', 'clock', 'apSsid', 'apPass'):
+    for k in ('on', 'bg', 'chars', 'rows', 'width', 'thick', 'slant', 'bright', 'speed', 'gap', 'fade', 'ghost', 'flip', 'apSsid', 'apPass'):
         if k not in d:
             fail('Standardwert %s fehlt' % k)
     return d
@@ -90,11 +90,7 @@ def board(header):
     name = re.search(r'#define\s+BOARD_NAME\s+"([^"]+)"', h)
     if len(v) != 3 or not name:
         fail('Board-Daten in %s unvollständig' % header)
-    clock = re.search(r'#define\s+HAS_CLOCK\s+([01])', h)
-    if not clock:
-        fail('HAS_CLOCK fehlt in %s' % header)
-    return {'w': int(v['LCD_W']), 'h': int(v['LCD_H']), 'charsMax': int(v['CHARS_MAX']), 'name': name.group(1),
-            'hasClock': clock.group(1) == '1'}
+    return {'w': int(v['LCD_W']), 'h': int(v['LCD_H']), 'charsMax': int(v['CHARS_MAX']), 'name': name.group(1)}
 
 
 def parts():
