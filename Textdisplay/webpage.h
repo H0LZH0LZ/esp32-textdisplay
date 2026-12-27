@@ -51,6 +51,7 @@ button.sec{background:var(--card2);color:var(--fg);border-color:var(--line)}butt
 .rng{display:flex;align-items:center;gap:12px}.rng input{flex:1;min-width:0}
 .val{flex:none;min-width:2.2em;text-align:right;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.chk label{margin:0;font-size:16px;color:var(--fg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));column-gap:12px}.fields .chk{margin-top:0}
 small{display:block;margin-top:8px;font-size:14px;line-height:1.4;color:var(--mute)}
 #msg{margin-top:8px;color:var(--ok);font-weight:400}#msg:empty{display:none}#msg.err{color:var(--err)}
 /* Meldung zum automatischen Speichern: kurz unten eingeblendet */
@@ -129,6 +130,15 @@ Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 <label data-i="style" style="margin-top:0">Stil</label>
 <div class="seg" id="styleSeg"><input type="radio" name="style" id="st_flap" value="flap"><label for="st_flap" id="l_flap">Klappen</label><input type="radio" name="style" id="st_vfd" value="vfd"><label for="st_vfd">VFD</label><input type="radio" name="style" id="st_led" value="led"><label for="st_led">LED</label><input type="radio" name="style" id="st_lcd" value="lcd"><label for="st_lcd">LCD</label><input type="radio" name="style" id="st_matrix" value="matrix"><label for="st_matrix">Matrix</label></div>
 <small id="h_style"></small>
+<label data-i="styles">Eingeschaltete Stile</label>
+<div class="fields" id="stylesOn">
+<div class="chk"><input type="checkbox" id="so_flap" value="flap"><label for="so_flap" data-i="so_flap">Klappen</label></div>
+<div class="chk"><input type="checkbox" id="so_vfd" value="vfd"><label for="so_vfd">VFD</label></div>
+<div class="chk"><input type="checkbox" id="so_led" value="led"><label for="so_led">LED</label></div>
+<div class="chk"><input type="checkbox" id="so_lcd" value="lcd"><label for="so_lcd">LCD</label></div>
+<div class="chk"><input type="checkbox" id="so_matrix" value="matrix"><label for="so_matrix" data-i="so_matrix">Punktmatrix</label></div>
+</div>
+<small data-i="h_styles">Nur eingeschaltete Stile stehen oben zur Wahl, und nur zwischen ihnen wechselt die BOOT-Taste.</small>
 <div class="row">
  <div><label id="l_on">Leuchtfarbe</label><input type="color" name="on" id="on"></div>
  <div><label data-i="bg">Hintergrund</label><input type="color" name="bg" id="bg"></div>
@@ -207,7 +217,7 @@ Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 // Sprache: Deutsch steht im HTML, Englisch kommt aus EN. Gewaehlte Sprache bleibt im Browser.
 const EN={txt:'Text',secs:'Sections',help:'Help',manual:'Manual (PDF) ↗',ex:'e.g. Hello world',unch:'(unchanged)',row2:'Row 2',
 h_text:'Texts that are too long scroll automatically, with two rows each row on its own. Two rows are set below under <b>Look → Rows</b>.',
-look:'Look',style:'Style',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
+look:'Look',style:'Style',styles:'Switched-on styles',so_flap:'Split-flap',so_matrix:'Dot matrix',h_styles:'Only switched-on styles can be chosen above, and the BOOT button only cycles through them.',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
 rows:'Rows',r1:'1 row',r2:'2 rows',chars:'Characters per row (font size)',
 bright:'Brightness (%)',
 scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',
@@ -336,6 +346,14 @@ f.addEventListener('input',e=>{
  if(e.target.name==='style'){if(cfgc)cfgc.style=f.style.value;const p=STY[f.style.value];f.on.value=p.on;f.bg.value=p.bg;f.ghost.value=p.ghost;['on','bg','ghost'].forEach(k=>dirty.add(k));styleVis()}
  upd();rowsVis();clearTimeout(timer);timer=setTimeout(()=>send(true),250);saveSoon(1500)});
 f.addEventListener('submit',e=>{e.preventDefault();saveSoon(0)});
+// Stile ein- und ausschalten (mindestens einer); ist der aktuelle aus, nimmt das Geraet den naechsten
+const SO=[...document.querySelectorAll('#stylesOn input')];
+function soVis(){SO.forEach(x=>{const r=$('st_'+x.value);r.disabled=!x.checked;r.nextElementSibling.style.display=x.checked?'':'none'})}
+SO.forEach(x=>x.addEventListener('change',async()=>{
+ const v=SO.filter(y=>y.checked).map(y=>y.value);
+ if(!v.length){x.checked=true;note(false,T('Mindestens ein Stil','At least one style'));return}
+ soVis();clearTimeout(timer);clearTimeout(saveT);if(dirty.size)await send(true);
+ await fetch('/api/config',{method:'POST',body:new URLSearchParams({styles:v.join(','),save:1})}).catch(()=>{});load()}));
 // ---- WLAN: gespeicherte Netze, Suche, Name im Netz, Hotspot
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function wpost(u,d){let r='';try{r=(await(await fetch(u,{method:'POST',body:new URLSearchParams(d)})).json()).r}catch(e){}
@@ -377,6 +395,7 @@ function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
   document.querySelector('label[for=c'+n+']').style.display=on?'':'none';}
  f.chars.value=c.chars;ranges.forEach(k=>f[k].value=c[k]);
  f.on.value=hex(c.on);f.bg.value=hex(c.bg);f.style.value=c.style||'led';styleVis();
+ const on=(c.styles||'flap,vfd,led,lcd,matrix').split(',');SO.forEach(x=>x.checked=on.includes(x.value));soVis();
  f.flip.checked=c.flip;
  if(document.activeElement!==h.apssid)h.apssid.value=c.apssid;h.apopen.checked=c.apopen;pwVis();
   cfgc=c;

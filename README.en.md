@@ -25,7 +25,8 @@ order of their history:
 - **Dot matrix:** glowing dots, 5 × 7 per character; scrolling text moves dot by dot
 
 When you change the style, the settings page suggests the typical colors of the original; you can
-change them freely afterwards. The text is stored
+change them freely afterwards. Under **Switched-on styles** each style can be switched on and off (at least one
+stays on): switched-off styles are missing from the choice, and the BOOT button skips them. The text is stored
 permanently. If it is too long for the display, it scrolls through character by character without
 pausing, like on a real segment display; after a configurable number of blanks (default 3) the text
 starts again. Each step is briefly cross-faded (adjustable, can be switched off). As long as no text
@@ -78,7 +79,7 @@ The settings page is available in German and English (menu **☰** at the top le
 The switch applies to the whole device: messages on the display (e.g. Wi-Fi info) and the serial console follow (in the console: `/lang de` or `/lang en`).
 
 **BOOT button:**
-- **press once briefly:** next style (split-flap → VFD → LED → LCD → dot matrix → split-flap), each with its typical colors; stays saved
+- **press once briefly:** next switched-on style (split-flap → VFD → LED → LCD → dot matrix → split-flap), each with its typical colors; stays saved
 - **hold for about 1 second and release:** rotate the text by 180° (stays saved)
 - **press twice quickly (double click):** show the hotspot name, the password if set, and the IP addresses as scrolling text. Another double click hides the info again, otherwise it disappears after 30 seconds.
 - **hold for 5 seconds:** reset the hotspot's Wi-Fi password (hotspot without password again).
@@ -100,7 +101,8 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `Hello world` | set the text (anything not starting with `/`) | max. 200 characters | – |
 | `/text <text>` | set a text that itself starts with `/`; `/text` alone clears the text | max. 200 characters | – |
 | `/text2 <text>` | text of the lower row (with `/rows 2`); `/text2` alone clears it | max. 200 characters | – |
-| `/style <name>` | style: `flap` (split-flap), `vfd`, `led`, `lcd` or `matrix` (dot matrix) | | `led` |
+| `/style <name>` | style: `flap` (split-flap), `vfd`, `led`, `lcd` or `matrix` (dot matrix); also switches it on | | `led` |
+| `/styles <list>` | switched-on styles, e.g. `/styles flap,vfd,led`; the BOOT button only cycles through these | at least one | all |
 | `/color <RRGGBB>` | segment color (split-flap: letter color), e.g. `/color 2060FF` | hex color | `FF3010` |
 | `/background <RRGGBB>` | background color | hex color | `000000` |
 | `/ghost <n>` | brightness of unlit segments or dots in % of the segment color (always follows the segment color), `0` = hidden; for split-flap the brightness of the flaps | 0 – 30 | `6` |

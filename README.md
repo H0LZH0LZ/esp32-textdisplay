@@ -25,7 +25,8 @@ in der Reihenfolge ihrer Geschichte:
 - **Punktmatrix:** Leuchtpunkte, 5 × 7 je Zeichen; Lauftext wandert Punkt für Punkt
 
 Beim Wechsel des Stils schlägt die Einstellungsseite die typischen Farben des Vorbilds vor; sie lassen
-sich danach frei ändern. Der Text wird dauerhaft
+sich danach frei ändern. Unter **Eingeschaltete Stile** lässt sich jeder Stil an- und abwählen (mindestens einer
+bleibt an): Ausgeschaltete fehlen in der Auswahl, und die BOOT-Taste überspringt sie. Der Text wird dauerhaft
 gespeichert. Ist er zu lang für das Display, läuft er wie bei einer echten Segmentanzeige zeichenweise und ohne Pause durch; nach einigen
 einstellbaren Leerstellen (Standard 3) folgt wieder der Textanfang. Jeder Schritt wird kurz überblendet
 (einstellbar, auch abschaltbar). Solange noch kein Text gespeichert ist, zeigt das Display den
@@ -78,7 +79,7 @@ Die Einstellungsseite gibt es auf Deutsch und Englisch (Menü **☰** oben links
 Die Umschaltung gilt fürs ganze Gerät: Meldungen auf dem Display (z. B. WLAN-Info) und die serielle Konsole wechseln mit (in der Konsole: `/lang de` bzw. `/lang en`).
 
 **BOOT-Taste:**
-- **einmal kurz drücken:** nächster Stil (Klappen → VFD → LED → LCD → Punktmatrix → Klappen), jeweils mit seinen typischen Farben; bleibt gespeichert
+- **einmal kurz drücken:** nächster eingeschalteter Stil (Klappen → VFD → LED → LCD → Punktmatrix → Klappen), jeweils mit seinen typischen Farben; bleibt gespeichert
 - **etwa 1 Sekunde halten und loslassen:** Schrift um 180° drehen (bleibt gespeichert)
 - **zweimal schnell drücken (Doppelklick):** Hotspot-Name, ggf. Passwort und IP-Adressen als Lauftext anzeigen. Ein erneuter Doppelklick blendet die Info wieder aus, sonst verschwindet sie nach 30 Sekunden.
 - **5 Sekunden gedrückt halten:** WLAN-Passwort des Hotspots zurücksetzen (Hotspot wieder ohne Passwort).
@@ -100,7 +101,8 @@ unverändert. `/help` zeigt alle Befehle.
 | `Hallo Welt` | Text setzen (alles ohne `/` am Anfang) | max. 200 Zeichen | – |
 | `/text <Text>` | Text setzen, der selbst mit `/` beginnt; `/text` allein löscht den Text | max. 200 Zeichen | – |
 | `/text2 <Text>` | Text der unteren Zeile (bei `/rows 2`); `/text2` allein löscht ihn | max. 200 Zeichen | – |
-| `/style <Name>` | Stil: `flap` (Klappen), `vfd`, `led`, `lcd` oder `matrix` (Punktmatrix) | | `led` |
+| `/style <Name>` | Stil: `flap` (Klappen), `vfd`, `led`, `lcd` oder `matrix` (Punktmatrix); schaltet ihn auch ein | | `led` |
+| `/styles <Liste>` | eingeschaltete Stile, z. B. `/styles flap,vfd,led`; die BOOT-Taste wechselt nur zwischen ihnen | mind. einer | alle |
 | `/color <RRGGBB>` | Leuchtfarbe (Klappen: Schriftfarbe), z. B. `/color 2060FF` | Hex-Farbe | `FF3010` |
 | `/background <RRGGBB>` | Hintergrundfarbe | Hex-Farbe | `000000` |
 | `/ghost <n>` | Helligkeit der unbeleuchteten Segmente bzw. Punkte in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet; bei den Klappen deren Helligkeit | 0 – 30 | `6` |

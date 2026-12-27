@@ -37,6 +37,8 @@ ist sofort auf dem Display zu sehen, gespeichert wird automatisch.
 
 - **Stil:** Klappen, VFD, LED, LCD oder Punktmatrix. Beim Wechsel werden die typischen Farben
   vorgeschlagen; sie lassen sich danach frei ändern.
+- **Eingeschaltete Stile:** Häkchen weg, und der Stil fehlt in der Auswahl und beim Wechsel mit der
+  BOOT-Taste. Mindestens einer bleibt an.
 - **Farben:** Leuchtfarbe und Hintergrund
 - **Unbeleuchtete Segmente:** Sie haben immer die Leuchtfarbe, nur sehr dunkel. Einstellbar ist
   ihre Helligkeit (0 = ganz ausblenden).
@@ -76,7 +78,7 @@ Funktionen:
 
 | Drücken | Was passiert |
 |---|---|
-| **einmal kurz** | Nächster Stil: Klappen, VFD, LED, LCD, Punktmatrix, dann wieder Klappen. |
+| **einmal kurz** | Nächster eingeschalteter Stil: Klappen, VFD, LED, LCD, Punktmatrix, dann wieder Klappen. |
 | **1 Sekunde halten** | Beim Loslassen dreht sich die Schrift um 180°, falls sie auf dem Kopf steht. |
 | **zweimal schnell** | WLAN-Name und Adresse (und ggf. das Passwort) laufen über das Display. |
 | **5 Sekunden halten** | Das WLAN-Passwort wird gelöscht, das WLAN `Textdisplay` ist wieder ohne Passwort. In den letzten 3 Sekunden zählt das Display 3 – 2 – 1 herunter. Wer vorher loslässt, bricht ab. Text und andere Einstellungen bleiben erhalten. |

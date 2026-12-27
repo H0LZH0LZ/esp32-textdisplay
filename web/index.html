@@ -450,7 +450,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <div class="tw"><table>
         <thead><tr><th>Drücken</th><th>Wirkung</th></tr></thead>
         <tbody>
-          <tr><td>1× kurz</td><td data-th="Wirkung">nächster Stil (Klappen, VFD, LED, LCD, Punktmatrix) mit seinen typischen Farben</td></tr>
+          <tr><td>1× kurz</td><td data-th="Wirkung">nächster eingeschalteter Stil (Klappen, VFD, LED, LCD, Punktmatrix) mit seinen typischen Farben</td></tr>
           <tr><td>1 s halten</td><td data-th="Wirkung">beim Loslassen Anzeige um 180° drehen (bleibt gespeichert)</td></tr>
           <tr><td>2× schnell</td><td data-th="Wirkung">WLAN-Name, ggf. Passwort und Adressen als Lauftext; erneut 2× blendet sie aus</td></tr>
           <tr><td>5 s halten</td><td data-th="Wirkung">Hotspot-Passwort löschen (Hotspot wieder offen); das Display zählt 3 – 2 – 1, früheres Loslassen bricht ab</td></tr>
@@ -474,7 +474,7 @@ pio run -e t-display-s3 -t upload</code></pre>
       <div class="tw"><table>
         <thead><tr><th>Press</th><th>Effect</th></tr></thead>
         <tbody>
-          <tr><td>1× briefly</td><td data-th="Effect">next style (split-flap, VFD, LED, LCD, dot matrix) with its typical colors</td></tr>
+          <tr><td>1× briefly</td><td data-th="Effect">next switched-on style (split-flap, VFD, LED, LCD, dot matrix) with its typical colors</td></tr>
           <tr><td>hold 1 s</td><td data-th="Effect">on release, rotate the display by 180° (saved)</td></tr>
           <tr><td>2× quickly</td><td data-th="Effect">scroll Wi-Fi name, password if set, and addresses; 2× again hides it</td></tr>
           <tr><td>hold 5 s</td><td data-th="Effect">clear the hotspot password (hotspot open again); the display counts 3 – 2 – 1, releasing earlier cancels</td></tr>
@@ -494,6 +494,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         <thead><tr><th>Einstellung</th><th>Bedeutung</th><th>Bereich</th><th>Standard</th></tr></thead>
         <tbody>
           <tr><td>Stil</td><td data-th="Bedeutung">Klappen, VFD, LED, LCD oder Punktmatrix; beim Wechsel schlägt die Seite die typischen Farben vor</td><td data-th="Bereich">5 Stile</td><td data-th="Standard">LED</td></tr>
+          <tr><td>Eingeschaltete Stile</td><td data-th="Bedeutung">nur diese stehen zur Wahl, und nur zwischen ihnen wechselt die BOOT-Taste</td><td data-th="Bereich">mind. einer</td><td data-th="Standard">alle</td></tr>
           <tr><td>Zeilen</td><td data-th="Bedeutung">eine oder zwei Zeilen, beide gleich groß; bei zwei Zeilen hat jede Zeile ein eigenes Textfeld (Zeile 1, Zeile 2), eine zu lange Zeile läuft für sich als Lauftext</td><td data-th="Bereich">1 – 2</td><td data-th="Standard">1</td></tr>
           <tr><td>Zeichen je Zeile</td><td data-th="Bedeutung">bestimmt die Schriftgröße</td><td data-th="Bereich">3 – 6, T-Display-S3: 3 – 8</td><td data-th="Standard">4</td></tr>
           <tr><td>Leuchtfarbe</td><td data-th="Bedeutung">Farbe der leuchtenden Segmente</td><td data-th="Bereich">frei</td><td data-th="Standard">rot</td></tr>
@@ -529,6 +530,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         <thead><tr><th>Setting</th><th>Meaning</th><th>Range</th><th>Default</th></tr></thead>
         <tbody>
           <tr><td>Style</td><td data-th="Meaning">split-flap, VFD, LED, LCD or dot matrix; when changed, the page suggests the typical colors</td><td data-th="Range">5 styles</td><td data-th="Default">LED</td></tr>
+          <tr><td>Switched-on styles</td><td data-th="Meaning">only these can be chosen, and the BOOT button only cycles through them</td><td data-th="Range">at least one</td><td data-th="Default">all</td></tr>
           <tr><td>Rows</td><td data-th="Meaning">one or two rows, both the same size; with two rows each row has its own text field (Row 1, Row 2), a row that is too long scrolls on its own</td><td data-th="Range">1 – 2</td><td data-th="Default">1</td></tr>
           <tr><td>Characters per row</td><td data-th="Meaning">sets the font size</td><td data-th="Range">3 – 6, T-Display-S3: 3 – 8</td><td data-th="Default">4</td></tr>
           <tr><td>Lit color</td><td data-th="Meaning">color of lit segments</td><td data-th="Range">any</td><td data-th="Default">red</td></tr>
@@ -598,6 +600,7 @@ pio run -e t-display-s3 -t upload</code></pre>
         <tr><td><code>/text &lt;Text&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Text, der selbst mit / beginnt; allein: Text löschen</span><span data-l="en">text that itself starts with /; alone: clear text</span></td></tr>
         <tr><td><code>/text2 &lt;Text&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Text der unteren Zeile (bei <code>/rows 2</code>); allein: löschen</span><span data-l="en">text of the lower row (with <code>/rows 2</code>); alone: clear it</span></td></tr>
         <tr><td><code>/style &lt;Name&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Stil: <code>flap</code> (Klappen), <code>vfd</code>, <code>led</code>, <code>lcd</code>, <code>matrix</code> (Punktmatrix)</span><span data-l="en">style: <code>flap</code> (split-flap), <code>vfd</code>, <code>led</code>, <code>lcd</code>, <code>matrix</code> (dot matrix)</span></td></tr>
+        <tr><td><code>/styles &lt;Liste&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">eingeschaltete Stile, z. B. <code>/styles flap,vfd,led</code>; BOOT wechselt nur zwischen ihnen</span><span data-l="en">switched-on styles, e.g. <code>/styles flap,vfd,led</code>; BOOT only cycles through these</span></td></tr>
         <tr><td><code>/color &lt;RRGGBB&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Leuchtfarbe, z. B. <code>/color 2060FF</code></span><span data-l="en">lit color, e.g. <code>/color 2060FF</code></span></td></tr>
         <tr><td><code>/background &lt;RRGGBB&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Hintergrundfarbe</span><span data-l="en">background color</span></td></tr>
         <tr><td><code>/ghost &lt;0–30&gt;</code></td><td data-th="Wirkung / Effect"><span data-l="de">Helligkeit unbeleuchteter Segmente in %</span><span data-l="en">brightness of unlit segments in %</span></td></tr>

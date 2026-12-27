@@ -478,6 +478,8 @@
     cfg.text = upperText(cfg.text); cfg.text2 = upperText(cfg.text2);
     for (const k in D.ranges) { const [lo, hi] = rng(k); cfg[k] = constrain(cfg[k] | 0, lo, hi); }
     cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
+    cfg.styles = (cfg.styles === undefined ? 31 : cfg.styles | 0) & 31;
+    if (!cfg.styles) cfg.styles = 31;
     cfg.text = limitBytes(cfg.text, D.maxLen); cfg.text2 = limitBytes(cfg.text2, D.maxLen);
   }
   function ghostColor() {
@@ -640,9 +642,18 @@
   }
   // Stile in der Reihenfolge ihrer Geschichte, mit ihren typischen Farben (STYLE_ORDER/STYLE_PRESET der Firmware)
   const STYLE_NAMES = { de: ['LED', 'VFD', 'LCD', 'Punktmatrix', 'Klappen'], en: ['LED', 'VFD', 'LCD', 'dot matrix', 'split-flap'] };
+  // "flap,vfd" <-> Bits, nächster eingeschalteter Stil (parseStyles/stylesList/nextStyle der Firmware)
+  const parseStyles = l => { const w = String(l).split(/[ ,]+/); let m = 0; STYLE_KEYS.forEach((k, i) => { if (w.includes(k)) m |= 1 << i; }); return m; };
+  const stylesList = () => D.styleOrder.filter(st => (cfg.styles >> st) & 1).map(st => STYLE_KEYS[st]).join(',');
+  function nextStyle() {
+    const i = D.styleOrder.indexOf(cfg.style), n = D.styleOrder.length;
+    for (let k = 1; k <= n; k++) { const st = D.styleOrder[(i + k) % n]; if ((cfg.styles >> st) & 1) { cfg.style = st; break; } }
+    const p = D.stylePreset[cfg.style];
+    cfg.on = p[0]; cfg.bg = p[1]; cfg.ghost = p[2];
+  }
   function onSingleClick() {
-    const i = D.styleOrder.indexOf(cfg.style), st = D.styleOrder[(i + 1) % D.styleOrder.length], p = D.stylePreset[st];
-    cfg.style = st; cfg.on = p[0]; cfg.bg = p[1]; cfg.ghost = p[2];
+    nextStyle();
+    const st = cfg.style;
     applyConfig(true); saveConfig(); loadPage();
     log(T('BOOT 1×: Stil ' + STYLE_NAMES.de[st], 'BOOT 1×: style ' + STYLE_NAMES.en[st]));
   }
@@ -716,7 +727,7 @@
   function getConfig() {
     const b = BOARDS[boardKey];
     return JSON.stringify({
-      text: cfg.text, text2: cfg.text2, style: STYLE_KEYS[cfg.style] || 'led', on: cfg.on, bg: cfg.bg, ghost: cfg.ghost, chars: cfg.chars, charsmax: b.charsMax, rows: cfg.rows,
+      text: cfg.text, text2: cfg.text2, style: STYLE_KEYS[cfg.style] || 'led', styles: stylesList(), on: cfg.on, bg: cfg.bg, ghost: cfg.ghost, chars: cfg.chars, charsmax: b.charsMax, rows: cfg.rows,
       width: cfg.width, thick: cfg.thick, slant: cfg.slant, bright: cfg.bright, speed: cfg.speed, gap: cfg.gap, fade: cfg.fade,
       flip: cfg.flip, board: b.name,
       apssid: cfg.apSsid, apopen: !cfg.apPass, apip: AP_IP, lang: cfg.lang || '', staip: cfg.ssid && online ? STA_IP : ''
@@ -725,7 +736,8 @@
   const NUM = ['ghost', 'chars', 'rows', 'width', 'thick', 'slant', 'bright', 'speed', 'gap', 'fade'];
   function postConfig(a) {
     const o = { chars: cfg.chars, rows: cfg.rows, width: cfg.width, thick: cfg.thick, slant: cfg.slant, style: cfg.style };
-    if (a.has('style') && STYLE_KEYS.includes(a.get('style'))) cfg.style = STYLE_KEYS.indexOf(a.get('style'));
+    if (a.has('style') && STYLE_KEYS.includes(a.get('style'))) { cfg.style = STYLE_KEYS.indexOf(a.get('style')); cfg.styles |= 1 << cfg.style; }
+    if (a.has('styles')) { const m = parseStyles(a.get('styles')); if (m) { cfg.styles = m; if (!((m >> cfg.style) & 1)) nextStyle(); } }
     if (a.has('text')) cfg.text = a.get('text');
     if (a.has('text2')) cfg.text2 = a.get('text2');
     if (a.has('on')) cfg.on = parseColor(a.get('on'));

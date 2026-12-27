@@ -21,7 +21,7 @@
 #include "webpage.h"
 #include "font.h"      // Raleway (verkleinert) fuer die Einstellungsseite, auch ohne Internet
 
-#define FIRMWARE_VERSION "1.2.0"
+#define FIRMWARE_VERSION "1.3.0"
 // Grundversion, die letzte Stelle zählt der Bau selbst hoch: tools/version.py
 #ifdef BUILD_VERSION
 #define VERSION_TEXT_(x) #x
@@ -43,6 +43,7 @@ struct Config {
   String text = DEFAULT_TEXT;  // Text (zweizeilig: obere Zeile)
   String text2;                // zweizeilig: Text der unteren Zeile
   int style = 0;               // Stil: 0 LED, 1 VFD, 2 LCD, 3 Punktmatrix, 4 Klappen
+  int styles = 31;             // eingeschaltete Stile, ein Bit je Stil (Bit wie style); BOOT wechselt nur zwischen ihnen
   uint32_t on = 0xFF3010;      // Leuchtfarbe
   uint32_t bg = 0x000000;      // Hintergrund
   int ghost = 6;               // Helligkeit unbeleuchteter Segmente in % der Leuchtfarbe (0 = aus)
@@ -72,6 +73,45 @@ static FlapRenderer flap;
 enum { ST_LED, ST_VFD, ST_LCD, ST_MATRIX, ST_FLAP, ST_COUNT };
 static const char *const STYLE_KEYS[ST_COUNT] = {"led", "vfd", "lcd", "matrix", "flap"};
 static inline bool segStyle() { return cfg.style <= ST_LCD; }
+
+// Stile in der Reihenfolge ihrer Geschichte (wie die Auswahl der Einstellungsseite) und ihre typischen Farben
+static const uint8_t STYLE_ORDER[ST_COUNT] = {ST_FLAP, ST_VFD, ST_LED, ST_LCD, ST_MATRIX};
+struct StylePreset { uint32_t on, bg; int ghost; };
+static const StylePreset STYLE_PRESET[ST_COUNT] = {    // Index wie ST_...
+  {0xFF3010, 0x000000, 6}, {0x28E2C4, 0x050809, 9}, {0x1E2620, 0xB4BCA8, 7}, {0xFFA61A, 0x060606, 10}, {0xF2F2EE, 0x0E1014, 14}};
+
+// "flap,vfd,led" <-> Bits; unbekannte Namen zaehlen nicht
+static int parseStyles(const String &list) {
+  int m = 0;
+  for (int i = 0; i < ST_COUNT; i++) {
+    String k = STYLE_KEYS[i];
+    int p = list.indexOf(k);
+    while (p >= 0) {
+      bool start = p == 0 || list[p - 1] == ',' || list[p - 1] == ' ';
+      bool end = p + (int)k.length() >= (int)list.length() || list[p + k.length()] == ',' || list[p + k.length()] == ' ';
+      if (start && end) { m |= 1 << i; break; }
+      p = list.indexOf(k, p + 1);
+    }
+  }
+  return m;
+}
+static String stylesList() {          // in der Reihenfolge der Geschichte
+  String r;
+  for (int i = 0; i < ST_COUNT; i++)
+    if (cfg.styles >> STYLE_ORDER[i] & 1) { if (r.length()) r += ','; r += STYLE_KEYS[STYLE_ORDER[i]]; }
+  return r;
+}
+// naechster eingeschalteter Stil nach dem aktuellen, mit seinen typischen Farben
+static void nextStyle() {
+  int i = 0;
+  while (i < ST_COUNT && STYLE_ORDER[i] != cfg.style) i++;
+  for (int n = 1; n <= ST_COUNT; n++) {
+    int st = STYLE_ORDER[(i + n) % ST_COUNT];
+    if (cfg.styles >> st & 1) { cfg.style = st; break; }
+  }
+  const StylePreset &p = STYLE_PRESET[cfg.style];
+  cfg.on = p.on; cfg.bg = p.bg; cfg.ghost = p.ghost;
+}
 static WebServer server(80);
 static uint16_t fb[LCD_W * LCD_H];
 
@@ -91,6 +131,7 @@ static void loadConfig() {
   cfg.text   = prefs.getString("text", cfg.text);
   cfg.text2  = prefs.getString("text2", cfg.text2);
   cfg.style  = prefs.getInt("style", cfg.style);
+  cfg.styles = prefs.getInt("styles", cfg.styles);
   cfg.on     = prefs.getUInt("on", cfg.on);
   cfg.bg     = prefs.getUInt("bg", cfg.bg);
   cfg.ghost  = prefs.getInt("ghostp", cfg.ghost);
@@ -115,6 +156,7 @@ static void saveConfig() {
   prefs.putString("text", cfg.text);
   prefs.putString("text2", cfg.text2);
   prefs.putInt("style", cfg.style);
+  prefs.putInt("styles", cfg.styles);
   prefs.putUInt("on", cfg.on);
   prefs.putUInt("bg", cfg.bg);
   prefs.putInt("ghostp", cfg.ghost);
@@ -168,6 +210,8 @@ static void clampConfig() {
   cfg.text = upperText(cfg.text);
   cfg.text2 = upperText(cfg.text2);
   cfg.style  = constrain(cfg.style, 0, 4);
+  cfg.styles &= (1 << ST_COUNT) - 1;
+  if (!cfg.styles) cfg.styles = (1 << ST_COUNT) - 1;
   cfg.chars  = constrain(cfg.chars, 3, CHARS_MAX);
   cfg.rows   = constrain(cfg.rows, 1, 2);
   cfg.width  = constrain(cfg.width, 30, 90);
@@ -443,6 +487,7 @@ static void handleGetConfig() {
   String j = "{";
   j += "\"text\":\"" + jsonEscape(cfg.text) + "\",\"text2\":\"" + jsonEscape(cfg.text2) + "\",";
   j += "\"style\":\"" + String(STYLE_KEYS[cfg.style]) + "\",";
+  j += "\"styles\":\"" + stylesList() + "\",";
   j += "\"on\":" + String(cfg.on) + ",\"bg\":" + String(cfg.bg) + ",";
   j += "\"ghost\":" + String(cfg.ghost) + ",";
   j += "\"chars\":" + String(cfg.chars) + ",\"charsmax\":" + String(CHARS_MAX) + ",\"rows\":" + String(cfg.rows) + ",";
@@ -463,7 +508,11 @@ static void handleGetConfig() {
 static void handlePostConfig() {
   int oc = cfg.chars, orw = cfg.rows, ow = cfg.width, ot = cfg.thick, os = cfg.slant, ost = cfg.style;
   if (server.hasArg("style"))
-    for (int i = 0; i < ST_COUNT; i++) if (server.arg("style") == STYLE_KEYS[i]) cfg.style = i;
+    for (int i = 0; i < ST_COUNT; i++) if (server.arg("style") == STYLE_KEYS[i]) { cfg.style = i; cfg.styles |= 1 << i; }
+  if (server.hasArg("styles")) {           // Stile ein- und ausschalten; der aktuelle aus -> naechster an
+    int m = parseStyles(server.arg("styles"));
+    if (m) { cfg.styles = m; if (!(m >> cfg.style & 1)) nextStyle(); }
+  }
   if (server.hasArg("text"))   cfg.text = server.arg("text");
   if (server.hasArg("text2"))  cfg.text2 = server.arg("text2");
   if (server.hasArg("on"))     cfg.on = parseColor(server.arg("on"));
@@ -645,6 +694,7 @@ static void printHelp() {
     "  /text <text>          set a text that itself starts with / (two rows: upper row)\n"
     "  /text2 <text>         text of the lower row (with /rows 2)\n"
     "  /style <name>         flap (split-flap), vfd, led, lcd or matrix (dot matrix)\n"
+    "  /styles <list>        switched-on styles, e.g. /styles flap,vfd,led (BOOT only cycles these)\n"
     "  /color <RRGGBB>       segment color (e.g. /color 2060FF)\n"
     "  /background <RRGGBB>  background color\n"
     "  /ghost <0-30>         brightness of unlit segments in % (0 = off)\n"
@@ -672,6 +722,7 @@ static void printHelp() {
     "  /text <Text>          Text setzen, der selbst mit / beginnt (zweizeilig: obere Zeile)\n"
     "  /text2 <Text>         Text der unteren Zeile (bei /rows 2)\n"
     "  /style <Name>         flap (Klappen), vfd, led, lcd oder matrix (Punktmatrix)\n"
+    "  /styles <Liste>       eingeschaltete Stile, z. B. /styles flap,vfd,led (BOOT wechselt nur zwischen ihnen)\n"
     "  /color <RRGGBB>       Leuchtfarbe (z.B. /color 2060FF)\n"
     "  /background <RRGGBB>  Hintergrundfarbe\n"
     "  /ghost <0-30>         Helligkeit unbeleuchteter Segmente in % (0 = aus)\n"
@@ -698,7 +749,7 @@ static void printHelp() {
 static void printInfo() {
   Serial.println(F("Textdisplay " FIRMWARE_VERSION));
   Serial.printf("Board: %s\n", BOARD_NAME);
-  Serial.printf(L("Stil: %s, Text: %s\n", "Style: %s, text: %s\n"), STYLE_KEYS[cfg.style], cfg.text.c_str());
+  Serial.printf(L("Stil: %s (eingeschaltet: %s), Text: %s\n", "Style: %s (switched on: %s), text: %s\n"), STYLE_KEYS[cfg.style], stylesList().c_str(), cfg.text.c_str());
   if (cfg.rows > 1) Serial.printf(L("Text Zeile 2: %s\n", "Text row 2: %s\n"), cfg.text2.c_str());
   Serial.printf(L("Farbe %06X, Hintergrund %06X, unbeleuchtet %d%%\n", "Color %06X, background %06X, unlit %d%%\n"), (unsigned)cfg.on, (unsigned)cfg.bg, cfg.ghost);
   Serial.printf(L("Zeilen %d, Zeichen je Zeile %d (max. %d), Breite %d%%, Staerke %d%%, Schraeg %d%%, Hell %d%%\n",
@@ -759,7 +810,14 @@ static void handleCommand(String line) {
     int st = -1;
     for (int i = 0; i < ST_COUNT; i++) if (arg == STYLE_KEYS[i]) st = i;
     if (st < 0) { Serial.println(L("Fehler: /style flap|vfd|led|lcd|matrix", "Error: /style flap|vfd|led|lcd|matrix")); return; }
-    cfg.style = st; geo = true;
+    cfg.style = st; cfg.styles |= 1 << st; geo = true;
+  }
+  else if (cmd == "styles" && !none) {
+    int m = parseStyles(arg);
+    if (!m) { Serial.println(L("Fehler: /styles flap,vfd,led,lcd,matrix (mindestens einer)", "Error: /styles flap,vfd,led,lcd,matrix (at least one)")); return; }
+    cfg.styles = m;
+    if (!(m >> cfg.style & 1)) nextStyle();
+    geo = true;
   }
   else if (cmd == "color" && col) cfg.on = parseColor(arg);
   else if (cmd == "background" && col) cfg.bg = parseColor(arg);
@@ -855,18 +913,8 @@ static void pollSerial() {
 #define LONGPRESS_MS    5000     // so lange halten fuer Passwort-Reset
 #define COUNTDOWN_MS    3000     // Countdown in den letzten 3 Sekunden
 
-// Stile in der Reihenfolge ihrer Geschichte (wie die Auswahl der Einstellungsseite) und ihre typischen Farben
-static const uint8_t STYLE_ORDER[ST_COUNT] = {ST_FLAP, ST_VFD, ST_LED, ST_LCD, ST_MATRIX};
-struct StylePreset { uint32_t on, bg; int ghost; };
-static const StylePreset STYLE_PRESET[ST_COUNT] = {    // Index wie ST_...
-  {0xFF3010, 0x000000, 6}, {0x28E2C4, 0x050809, 9}, {0x1E2620, 0xB4BCA8, 7}, {0xFFA61A, 0x060606, 10}, {0xF2F2EE, 0x0E1014, 14}};
-
 static void onSingleClick() {
-  int i = 0;
-  while (i < ST_COUNT && STYLE_ORDER[i] != cfg.style) i++;
-  cfg.style = STYLE_ORDER[(i + 1) % ST_COUNT];
-  const StylePreset &p = STYLE_PRESET[cfg.style];
-  cfg.on = p.on; cfg.bg = p.bg; cfg.ghost = p.ghost;
+  nextStyle();
   applyConfig(true);
   saveConfig();
   Serial.printf(L("Taste: Stil %s\n", "Button: style %s\n"), STYLE_KEYS[cfg.style]);
