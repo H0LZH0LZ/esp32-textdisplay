@@ -493,13 +493,13 @@ pio run -e t-display-s3 -t upload</code></pre>
       <div class="tw"><table>
         <thead><tr><th>Einstellung</th><th>Bedeutung</th><th>Bereich</th><th>Standard</th></tr></thead>
         <tbody>
-          <tr><td>Stil</td><td data-th="Bedeutung">Klappen, VFD, LED, LCD oder Punktmatrix; beim Wechsel schlägt die Seite die typischen Farben vor</td><td data-th="Bereich">5 Stile</td><td data-th="Standard">LED</td></tr>
-          <tr><td>Eingeschaltete Stile</td><td data-th="Bedeutung">nur diese stehen zur Wahl, und nur zwischen ihnen wechselt die BOOT-Taste</td><td data-th="Bereich">mind. einer</td><td data-th="Standard">alle</td></tr>
+          <tr><td>Stil</td><td data-th="Bedeutung">Klappen, VFD, LED, LCD oder Punktmatrix; beim Wechsel schlägt die Seite die typischen Farben vor</td><td data-th="Bereich">5 Stile</td><td data-th="Standard">Punktmatrix</td></tr>
+          <tr><td>Eingeschaltete Stile</td><td data-th="Bedeutung">nur diese stehen zur Wahl, und nur zwischen ihnen wechselt die BOOT-Taste</td><td data-th="Bereich">mind. einer</td><td data-th="Standard">nur Punktmatrix</td></tr>
           <tr><td>Zeilen</td><td data-th="Bedeutung">eine oder zwei Zeilen, beide gleich groß; bei zwei Zeilen hat jede Zeile ein eigenes Textfeld (Zeile 1, Zeile 2), eine zu lange Zeile läuft für sich als Lauftext</td><td data-th="Bereich">1 – 2</td><td data-th="Standard">1</td></tr>
           <tr><td>Zeichen je Zeile</td><td data-th="Bedeutung">bestimmt die Schriftgröße</td><td data-th="Bereich">3 – 6, T-Display-S3: 3 – 8</td><td data-th="Standard">4</td></tr>
-          <tr><td>Leuchtfarbe</td><td data-th="Bedeutung">Farbe der leuchtenden Segmente</td><td data-th="Bereich">frei</td><td data-th="Standard">rot</td></tr>
-          <tr><td>Unbeleuchtet</td><td data-th="Bedeutung">Helligkeit der nicht leuchtenden Segmente in % der Leuchtfarbe, 0 = aus</td><td data-th="Bereich">0 – 30 %</td><td data-th="Standard">6 %</td></tr>
-          <tr><td>Hintergrund</td><td data-th="Bedeutung">Farbe der freien Fläche</td><td data-th="Bereich">frei</td><td data-th="Standard">schwarz</td></tr>
+          <tr><td>Leuchtfarbe</td><td data-th="Bedeutung">Farbe der leuchtenden Segmente</td><td data-th="Bereich">frei</td><td data-th="Standard">bernstein</td></tr>
+          <tr><td>Unbeleuchtet</td><td data-th="Bedeutung">Helligkeit der nicht leuchtenden Segmente in % der Leuchtfarbe, 0 = aus</td><td data-th="Bereich">0 – 30 %</td><td data-th="Standard">10 %</td></tr>
+          <tr><td>Hintergrund</td><td data-th="Bedeutung">Farbe der freien Fläche</td><td data-th="Bereich">frei</td><td data-th="Standard">fast schwarz</td></tr>
           <tr><td>Zeichenbreite</td><td data-th="Bedeutung">in % der Höhe</td><td data-th="Bereich">30 – 90</td><td data-th="Standard">66</td></tr>
           <tr><td>Strichstärke</td><td data-th="Bedeutung">in % der Höhe</td><td data-th="Bereich">5 – 20</td><td data-th="Standard">9</td></tr>
           <tr><td>Schrägstellung</td><td data-th="Bedeutung">0 = senkrecht</td><td data-th="Bereich">0 – 30 %</td><td data-th="Standard">8 %</td></tr>
@@ -529,13 +529,13 @@ pio run -e t-display-s3 -t upload</code></pre>
       <div class="tw"><table>
         <thead><tr><th>Setting</th><th>Meaning</th><th>Range</th><th>Default</th></tr></thead>
         <tbody>
-          <tr><td>Style</td><td data-th="Meaning">split-flap, VFD, LED, LCD or dot matrix; when changed, the page suggests the typical colors</td><td data-th="Range">5 styles</td><td data-th="Default">LED</td></tr>
-          <tr><td>Switched-on styles</td><td data-th="Meaning">only these can be chosen, and the BOOT button only cycles through them</td><td data-th="Range">at least one</td><td data-th="Default">all</td></tr>
+          <tr><td>Style</td><td data-th="Meaning">split-flap, VFD, LED, LCD or dot matrix; when changed, the page suggests the typical colors</td><td data-th="Range">5 styles</td><td data-th="Default">dot matrix</td></tr>
+          <tr><td>Switched-on styles</td><td data-th="Meaning">only these can be chosen, and the BOOT button only cycles through them</td><td data-th="Range">at least one</td><td data-th="Default">dot matrix only</td></tr>
           <tr><td>Rows</td><td data-th="Meaning">one or two rows, both the same size; with two rows each row has its own text field (Row 1, Row 2), a row that is too long scrolls on its own</td><td data-th="Range">1 – 2</td><td data-th="Default">1</td></tr>
           <tr><td>Characters per row</td><td data-th="Meaning">sets the font size</td><td data-th="Range">3 – 6, T-Display-S3: 3 – 8</td><td data-th="Default">4</td></tr>
-          <tr><td>Lit color</td><td data-th="Meaning">color of lit segments</td><td data-th="Range">any</td><td data-th="Default">red</td></tr>
-          <tr><td>Unlit</td><td data-th="Meaning">brightness of unlit segments in % of the lit color, 0 = off</td><td data-th="Range">0 – 30 %</td><td data-th="Default">6 %</td></tr>
-          <tr><td>Background</td><td data-th="Meaning">color of the free area</td><td data-th="Range">any</td><td data-th="Default">black</td></tr>
+          <tr><td>Lit color</td><td data-th="Meaning">color of lit segments</td><td data-th="Range">any</td><td data-th="Default">amber</td></tr>
+          <tr><td>Unlit</td><td data-th="Meaning">brightness of unlit segments in % of the lit color, 0 = off</td><td data-th="Range">0 – 30 %</td><td data-th="Default">10 %</td></tr>
+          <tr><td>Background</td><td data-th="Meaning">color of the free area</td><td data-th="Range">any</td><td data-th="Default">near black</td></tr>
           <tr><td>Character width</td><td data-th="Meaning">in % of height</td><td data-th="Range">30 – 90</td><td data-th="Default">66</td></tr>
           <tr><td>Stroke width</td><td data-th="Meaning">in % of height</td><td data-th="Range">5 – 20</td><td data-th="Default">9</td></tr>
           <tr><td>Slant</td><td data-th="Meaning">0 = upright</td><td data-th="Range">0 – 30 %</td><td data-th="Default">8 %</td></tr>

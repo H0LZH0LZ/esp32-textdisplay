@@ -20,9 +20,9 @@ order of their history:
 
 - **Split-flap:** as at the station, the flaps turn over with every change
 - **VFD:** blue-green glowing 16-segment characters with grid and filaments, as in a video recorder
-- **LED:** glowing 16-segment characters (default)
+- **LED:** glowing 16-segment characters
 - **LCD:** dark segments with a shadow on a light background, as on calculators and digital watches
-- **Dot matrix:** glowing dots, 5 × 7 per character; scrolling text moves dot by dot
+- **Dot matrix:** glowing dots, 5 × 7 per character; scrolling text moves dot by dot (default: at first only this one is switched on)
 
 When you change the style, the settings page suggests the typical colors of the original; you can
 change them freely afterwards. Under **Switched-on styles** each style can be switched on and off (at least one
@@ -101,11 +101,11 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `Hello world` | set the text (anything not starting with `/`) | max. 200 characters | – |
 | `/text <text>` | set a text that itself starts with `/`; `/text` alone clears the text | max. 200 characters | – |
 | `/text2 <text>` | text of the lower row (with `/rows 2`); `/text2` alone clears it | max. 200 characters | – |
-| `/style <name>` | style: `flap` (split-flap), `vfd`, `led`, `lcd` or `matrix` (dot matrix); also switches it on | | `led` |
-| `/styles <list>` | switched-on styles, e.g. `/styles flap,vfd,led`; the BOOT button only cycles through these | at least one | all |
-| `/color <RRGGBB>` | segment color (split-flap: letter color), e.g. `/color 2060FF` | hex color | `FF3010` |
-| `/background <RRGGBB>` | background color | hex color | `000000` |
-| `/ghost <n>` | brightness of unlit segments or dots in % of the segment color (always follows the segment color), `0` = hidden; for split-flap the brightness of the flaps | 0 – 30 | `6` |
+| `/style <name>` | style: `flap` (split-flap), `vfd`, `led`, `lcd` or `matrix` (dot matrix); also switches it on | | `matrix` |
+| `/styles <list>` | switched-on styles, e.g. `/styles flap,vfd,led`; the BOOT button only cycles through these | at least one | `matrix` |
+| `/color <RRGGBB>` | segment color (split-flap: letter color), e.g. `/color 2060FF` | hex color | `FFA61A` |
+| `/background <RRGGBB>` | background color | hex color | `060606` |
+| `/ghost <n>` | brightness of unlit segments or dots in % of the segment color (always follows the segment color), `0` = hidden; for split-flap the brightness of the flaps | 0 – 30 | `10` |
 | `/chars <n>` | characters per row (sets the font size) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | one or two rows, both the same size, each with its own text | 1 / 2 | `1` |
 | `/width <n>` | character width in % of the height | 30 – 90 | `66` |

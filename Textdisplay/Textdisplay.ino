@@ -42,11 +42,11 @@
 struct Config {
   String text = DEFAULT_TEXT;  // Text (zweizeilig: obere Zeile)
   String text2;                // zweizeilig: Text der unteren Zeile
-  int style = 0;               // Stil: 0 LED, 1 VFD, 2 LCD, 3 Punktmatrix, 4 Klappen
-  int styles = 31;             // eingeschaltete Stile, ein Bit je Stil (Bit wie style); BOOT wechselt nur zwischen ihnen
-  uint32_t on = 0xFF3010;      // Leuchtfarbe
-  uint32_t bg = 0x000000;      // Hintergrund
-  int ghost = 6;               // Helligkeit unbeleuchteter Segmente in % der Leuchtfarbe (0 = aus)
+  int style = 3;               // Stil: 0 LED, 1 VFD, 2 LCD, 3 Punktmatrix, 4 Klappen
+  int styles = 8;              // eingeschaltete Stile, ein Bit je Stil (Bit wie style), anfangs nur Punktmatrix; BOOT wechselt nur zwischen ihnen
+  uint32_t on = 0xFFA61A;      // Leuchtfarbe (Bernstein wie bei der Punktmatrix)
+  uint32_t bg = 0x060606;      // Hintergrund
+  int ghost = 10;              // Helligkeit unbeleuchteter Segmente in % der Leuchtfarbe (0 = aus)
   int chars = 4;               // so viele Zeichen passen genau in eine Zeile (3 bis CHARS_MAX)
   int rows = 1;                // 1 oder 2 Zeilen, beide gleich gross
   int width = 66;              // % der Hoehe

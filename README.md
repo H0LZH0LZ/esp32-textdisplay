@@ -20,9 +20,9 @@ in der Reihenfolge ihrer Geschichte:
 
 - **Klappen:** Fallblattanzeige wie am Bahnhof, bei jedem Wechsel fallen die Blätter um
 - **VFD:** blaugrün leuchtende 16-Segment-Zeichen mit Gitter und Heizdrähten, wie im Videorekorder
-- **LED:** leuchtende 16-Segment-Zeichen (Standard)
+- **LED:** leuchtende 16-Segment-Zeichen
 - **LCD:** dunkle Segmente mit Schatten auf hellem Grund, wie bei Taschenrechner und Digitaluhr
-- **Punktmatrix:** Leuchtpunkte, 5 × 7 je Zeichen; Lauftext wandert Punkt für Punkt
+- **Punktmatrix:** Leuchtpunkte, 5 × 7 je Zeichen; Lauftext wandert Punkt für Punkt (Standard: anfangs ist nur sie eingeschaltet)
 
 Beim Wechsel des Stils schlägt die Einstellungsseite die typischen Farben des Vorbilds vor; sie lassen
 sich danach frei ändern. Unter **Eingeschaltete Stile** lässt sich jeder Stil an- und abwählen (mindestens einer
@@ -101,11 +101,11 @@ unverändert. `/help` zeigt alle Befehle.
 | `Hallo Welt` | Text setzen (alles ohne `/` am Anfang) | max. 200 Zeichen | – |
 | `/text <Text>` | Text setzen, der selbst mit `/` beginnt; `/text` allein löscht den Text | max. 200 Zeichen | – |
 | `/text2 <Text>` | Text der unteren Zeile (bei `/rows 2`); `/text2` allein löscht ihn | max. 200 Zeichen | – |
-| `/style <Name>` | Stil: `flap` (Klappen), `vfd`, `led`, `lcd` oder `matrix` (Punktmatrix); schaltet ihn auch ein | | `led` |
-| `/styles <Liste>` | eingeschaltete Stile, z. B. `/styles flap,vfd,led`; die BOOT-Taste wechselt nur zwischen ihnen | mind. einer | alle |
-| `/color <RRGGBB>` | Leuchtfarbe (Klappen: Schriftfarbe), z. B. `/color 2060FF` | Hex-Farbe | `FF3010` |
-| `/background <RRGGBB>` | Hintergrundfarbe | Hex-Farbe | `000000` |
-| `/ghost <n>` | Helligkeit der unbeleuchteten Segmente bzw. Punkte in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet; bei den Klappen deren Helligkeit | 0 – 30 | `6` |
+| `/style <Name>` | Stil: `flap` (Klappen), `vfd`, `led`, `lcd` oder `matrix` (Punktmatrix); schaltet ihn auch ein | | `matrix` |
+| `/styles <Liste>` | eingeschaltete Stile, z. B. `/styles flap,vfd,led`; die BOOT-Taste wechselt nur zwischen ihnen | mind. einer | `matrix` |
+| `/color <RRGGBB>` | Leuchtfarbe (Klappen: Schriftfarbe), z. B. `/color 2060FF` | Hex-Farbe | `FFA61A` |
+| `/background <RRGGBB>` | Hintergrundfarbe | Hex-Farbe | `060606` |
+| `/ghost <n>` | Helligkeit der unbeleuchteten Segmente bzw. Punkte in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet; bei den Klappen deren Helligkeit | 0 – 30 | `10` |
 | `/chars <n>` | Zeichen je Zeile (bestimmt die Schriftgröße) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | ein- oder zweizeilig, beide Zeilen gleich groß, jede mit eigenem Text | 1 / 2 | `1` |
 | `/width <n>` | Zeichenbreite in % der Höhe | 30 – 90 | `66` |
