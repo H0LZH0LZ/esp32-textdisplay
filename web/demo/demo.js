@@ -478,8 +478,8 @@
     cfg.text = upperText(cfg.text); cfg.text2 = upperText(cfg.text2);
     for (const k in D.ranges) { const [lo, hi] = rng(k); cfg[k] = constrain(cfg[k] | 0, lo, hi); }
     cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
-    cfg.styles = (cfg.styles === undefined ? 31 : cfg.styles | 0) & 31;
-    if (!cfg.styles) cfg.styles = 31;
+    cfg.styles = (cfg.styles === undefined ? D.defaults.styles : cfg.styles | 0) & 31;
+    cfg.styles |= 1 << constrain(cfg.style | 0, 0, 4);
     cfg.text = limitBytes(cfg.text, D.maxLen); cfg.text2 = limitBytes(cfg.text2, D.maxLen);
   }
   function ghostColor() {

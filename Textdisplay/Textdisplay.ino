@@ -211,7 +211,7 @@ static void clampConfig() {
   cfg.text2 = upperText(cfg.text2);
   cfg.style  = constrain(cfg.style, 0, 4);
   cfg.styles &= (1 << ST_COUNT) - 1;
-  if (!cfg.styles) cfg.styles = (1 << ST_COUNT) - 1;
+  cfg.styles |= 1 << cfg.style;         // der gezeigte Stil ist immer eingeschaltet
   cfg.chars  = constrain(cfg.chars, 3, CHARS_MAX);
   cfg.rows   = constrain(cfg.rows, 1, 2);
   cfg.width  = constrain(cfg.width, 30, 90);
