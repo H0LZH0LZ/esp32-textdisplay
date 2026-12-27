@@ -2,30 +2,34 @@
 
 🇩🇪 **Deutsch** · 🇬🇧 [English](README.en.md)
 
-Kleines Display, das einen frei einstellbaren Text im Stil alter Anzeigen zeigt (Klappen, VFD, LED, LCD oder Punktmatrix), für das
+Kleines Display, das einen frei einstellbaren Text im Stil alter Anzeigen zeigt (Neon, Klappen, Röhrenmonitor, VFD, LED, LCD oder Punktmatrix), für das
 **Waveshare ESP32-S2-LCD-0.96** und das **LILYGO T-Display-S3**.
 
 ![Vorschau](docs/readme/display.png)
 
 **[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-textdisplay/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-textdisplay/demo/)**
 
-> **Stand:** am Board getestet. Die Stile Klappen, VFD, LCD und Punktmatrix (ab 1.2) sind nur am PC und in der Demo geprüft.
+> **Stand:** am Board getestet. Die Stile Klappen, VFD, LCD und Punktmatrix (ab 1.2) sowie Neon, Röhrenmonitor und die Primär- und Sekundärfarbe (ab 1.4) sind nur am PC und in der Demo geprüft.
 
 ## Funktionen
 
 Firmware für das **Waveshare ESP32-S2-LCD-0.96** (ESP32-S2, 0,96″ IPS-LCD 160×80, ST7735S, Standard)
 und alternativ für das **LILYGO T-Display-S3** (ESP32-S3, 1,9″ IPS-LCD 320×170, ST7789).
-Sie zeigt einen frei einstellbaren Text im Stil einer alten Anzeige. Zur Wahl stehen fünf **Stile**,
+Sie zeigt einen frei einstellbaren Text im Stil einer alten Anzeige. Zur Wahl stehen sieben **Stile**,
 in der Reihenfolge ihrer Geschichte:
 
+- **Neon:** Leuchtröhren mit Schein vor einer Ziegelwand, wie bei Leuchtreklamen
 - **Klappen:** Fallblattanzeige wie am Bahnhof, bei jedem Wechsel fallen die Blätter um
+- **Röhrenmonitor:** Leuchtschrift auf einem alten Bildschirm, mit Bildzeilen, dunklerem Rand und blinkendem Cursor
 - **VFD:** blaugrün leuchtende 16-Segment-Zeichen mit Gitter und Heizdrähten, wie im Videorekorder
 - **LED:** leuchtende 16-Segment-Zeichen
 - **LCD:** dunkle Segmente mit Schatten auf hellem Grund, wie bei Taschenrechner und Digitaluhr
 - **Punktmatrix:** Leuchtpunkte, 5 × 7 je Zeichen; Lauftext wandert Punkt für Punkt (Standard: anfangs ist nur sie eingeschaltet)
 
-Beim Wechsel des Stils schlägt die Einstellungsseite die typischen Farben des Vorbilds vor; sie lassen
-sich danach frei ändern. Unter **Eingeschaltete Stile** lässt sich jeder Stil an- und abwählen (mindestens einer
+Jeder Stil hat zwei Farben, wie bei der Retro-Uhr: die **Primärfarbe** (was leuchtet, bei den Klappen die Klappen)
+und die **Sekundärfarbe** (der Hintergrund, bei Neon die Wand, bei den Klappen die Schrift). Zur Wahl stehen acht
+Farben oder eine eigene; die Sekundärfarbe kann auch „Automatisch“ bleiben und passt sich dann der Primärfarbe an.
+Jeder Stil merkt sich seine Farben, ab Werk die seines Vorbilds. Unter **Eingeschaltete Stile** lässt sich jeder Stil an- und abwählen (mindestens einer
 bleibt an): Ausgeschaltete fehlen in der Auswahl, und die BOOT-Taste überspringt sie. Der Text wird dauerhaft
 gespeichert. Ist er zu lang für das Display, läuft er wie bei einer echten Segmentanzeige zeichenweise und ohne Pause durch; nach einigen
 einstellbaren Leerstellen (Standard 3) folgt wieder der Textanfang. Jeder Schritt wird kurz überblendet
@@ -79,7 +83,7 @@ Die Einstellungsseite gibt es auf Deutsch und Englisch (Menü **☰** oben links
 Die Umschaltung gilt fürs ganze Gerät: Meldungen auf dem Display (z. B. WLAN-Info) und die serielle Konsole wechseln mit (in der Konsole: `/lang de` bzw. `/lang en`).
 
 **BOOT-Taste:**
-- **einmal kurz drücken:** nächster eingeschalteter Stil (Klappen → VFD → LED → LCD → Punktmatrix → Klappen), jeweils mit seinen typischen Farben; bleibt gespeichert
+- **einmal kurz drücken:** nächster eingeschalteter Stil (Neon → Klappen → Röhrenmonitor → VFD → LED → LCD → Punktmatrix → Neon), jeweils mit seinen Farben; bleibt gespeichert
 - **etwa 1 Sekunde halten und loslassen:** Schrift um 180° drehen (bleibt gespeichert)
 - **zweimal schnell drücken (Doppelklick):** Hotspot-Name, ggf. Passwort und IP-Adressen als Lauftext anzeigen. Ein erneuter Doppelklick blendet die Info wieder aus, sonst verschwindet sie nach 30 Sekunden.
 - **5 Sekunden gedrückt halten:** WLAN-Passwort des Hotspots zurücksetzen (Hotspot wieder ohne Passwort).
@@ -101,11 +105,11 @@ unverändert. `/help` zeigt alle Befehle.
 | `Hallo Welt` | Text setzen (alles ohne `/` am Anfang) | max. 200 Zeichen | – |
 | `/text <Text>` | Text setzen, der selbst mit `/` beginnt; `/text` allein löscht den Text | max. 200 Zeichen | – |
 | `/text2 <Text>` | Text der unteren Zeile (bei `/rows 2`); `/text2` allein löscht ihn | max. 200 Zeichen | – |
-| `/style <Name>` | Stil: `flap` (Klappen), `vfd`, `led`, `lcd` oder `matrix` (Punktmatrix); schaltet ihn auch ein | | `matrix` |
+| `/style <Name>` | Stil: `neon`, `flap` (Klappen), `crt` (Röhrenmonitor), `vfd`, `led`, `lcd` oder `matrix` (Punktmatrix); schaltet ihn auch ein | | `matrix` |
 | `/styles <Liste>` | eingeschaltete Stile, z. B. `/styles flap,vfd,led`; die BOOT-Taste wechselt nur zwischen ihnen | mind. einer | `matrix` |
-| `/color <RRGGBB>` | Leuchtfarbe (Klappen: Schriftfarbe), z. B. `/color 2060FF` | Hex-Farbe | `FFA61A` |
-| `/background <RRGGBB>` | Hintergrundfarbe | Hex-Farbe | `060606` |
-| `/ghost <n>` | Helligkeit der unbeleuchteten Segmente bzw. Punkte in % der Leuchtfarbe (Farbe folgt immer der Leuchtfarbe), `0` = ausgeblendet; bei den Klappen deren Helligkeit | 0 – 30 | `10` |
+| `/color <RRGGBB>` | Primärfarbe des gezeigten Stils (was leuchtet; Klappen: die Klappen), z. B. `/color 2060FF` | Hex-Farbe | je Stil, Punktmatrix `FFA61A` |
+| `/background <RRGGBB>` | Sekundärfarbe des gezeigten Stils (Hintergrund; Neon: Wand; Klappen: Schrift), `auto` = automatisch | Hex-Farbe oder `auto` | `auto` |
+| `/ghost <n>` | Helligkeit der unbeleuchteten Segmente bzw. Punkte in % der Primärfarbe (Farbe folgt immer der Primärfarbe), `0` = ausgeblendet; nur bei Segmenten und Punktmatrix | 0 – 30 | `10` |
 | `/chars <n>` | Zeichen je Zeile (bestimmt die Schriftgröße) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | ein- oder zweizeilig, beide Zeilen gleich groß, jede mit eigenem Text | 1 / 2 | `1` |
 | `/width <n>` | Zeichenbreite in % der Höhe | 30 – 90 | `66` |
@@ -129,7 +133,7 @@ Zahlen außerhalb des Bereichs werden auf den nächsten erlaubten Wert gesetzt. 
 werden sofort angezeigt und gespeichert.
 
 **Welche Zeichen gehen?** Der Text wird in Großbuchstaben gespeichert (auch Ä/Ö/Ü; ß wird zu SS).
-Klappen und Punktmatrix zeigen alle Zeichen der Tastatur. Bei den Segment-Stilen (VFD, LED, LCD)
+Neon, Klappen, Röhrenmonitor und Punktmatrix zeigen alle Zeichen der Tastatur. Bei den Segment-Stilen (VFD, LED, LCD)
 werden Buchstaben, Ziffern, Leerzeichen und
 `! " # $ % & ' ( ) * + , - . / < = > ? [ \ ] ^ _ { | }`.
 - Umlaute werden als ae/oe/ue geschrieben, ß als ss und € als EUR, weil eine 16-Segment-Anzeige
@@ -166,7 +170,7 @@ werden Buchstaben, Ziffern, Leerzeichen und
 
 - `Textdisplay/Textdisplay.ino`: Hauptprogramm (WLAN, Webserver, Konsole, Lauftext)
 - `Textdisplay/seg16.h`: 16-Segment-Zeichensatz und Renderer mit Kantenglättung (LED, VFD, LCD)
-- `Textdisplay/styles.h`: Punktmatrix und Klappen; `matrix5x7.h` und `flapfont.h` sind deren Schriften, erzeugt mit `python3 tools/make_fonts.py` (braucht `pip install pillow`)
+- `Textdisplay/styles.h`: Punktmatrix, Klappen, Neon und Röhrenmonitor; `matrix5x7.h`, `flapfont.h`, `neonfont.h` und `crtfont.h` sind deren Schriften, erzeugt mit `python3 tools/make_fonts.py` (braucht `pip install pillow`)
 - `Textdisplay/display.h`: wählt den Display-Treiber passend zum Chip (ESP32-S2 oder ESP32-S3)
 - `Textdisplay/st7735.h`: schlanker Treiber für das Waveshare-Display (ohne externe Bibliotheken)
 - `Textdisplay/st7789_tdisplay_s3.h`: Treiber für das T-Display-S3 (über `esp_lcd` aus dem ESP-IDF)
@@ -194,5 +198,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Darin enthalten oder verwendet
 |---|---|---|
 | Schrift der Webseiten und der Anleitung | [Raleway](https://github.com/impallari/Raleway), in der Firmware verkleinert als „Textdisplay Sans“ | [SIL OFL 1.1](fonts/OFL.txt) |
 | Schrift der Klappen | [Barlow Condensed](https://github.com/jpt/barlow) SemiBold, in der Firmware als Bitmap | [SIL OFL 1.1](tools/fonts/OFL.txt) |
+| Schrift von Neon | [Inter](https://github.com/rsms/inter) Thin, nachgezogen, in der Firmware als Bitmap | [SIL OFL 1.1](tools/fonts/OFL-Inter.txt) |
+| Schrift des Röhrenmonitors | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) Bold, in der Firmware als Bitmap | [SIL OFL 1.1](tools/fonts/OFL-JetBrainsMono.txt) |
 | Installation im Browser | [ESP Web Tools](https://github.com/esphome/esp-web-tools) mit deutschen Texten | [Apache 2.0](web/ewt/LICENSE) |
 | Arduino | [arduino-esp32](https://github.com/espressif/arduino-esp32) | LGPL 2.1 |

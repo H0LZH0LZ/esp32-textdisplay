@@ -38,6 +38,8 @@ input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--acc)}
 input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px;margin:0;flex:none}
 input[type=color]{width:100%;height:44px;padding:4px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.row>div{flex:1;min-width:120px}
+.sel{display:block;width:100%;min-height:44px;padding:0 10px;font:inherit;font-size:16px;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:var(--rad)}
+.inl{display:flex;gap:8px;align-items:center}.inl .sel{flex:1}.inl input[type=color]{width:64px;flex:none}
 button{display:block;width:100%;min-height:44px;margin-top:16px;padding:10px 16px;font-size:16px;font-weight:600;
  border:1px solid transparent;border-radius:var(--rad);background:var(--acc);color:var(--accfg);cursor:pointer}
 button:hover{filter:brightness(1.08)}
@@ -127,24 +129,28 @@ Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 
 <h2 id="s_look" data-i="look">Aussehen</h2>
 <section class="card">
-<label data-i="style" style="margin-top:0">Stil</label>
-<div class="seg" id="styleSeg"><input type="radio" name="style" id="st_flap" value="flap"><label for="st_flap" id="l_flap">Klappen</label><input type="radio" name="style" id="st_vfd" value="vfd"><label for="st_vfd">VFD</label><input type="radio" name="style" id="st_led" value="led"><label for="st_led">LED</label><input type="radio" name="style" id="st_lcd" value="lcd"><label for="st_lcd">LCD</label><input type="radio" name="style" id="st_matrix" value="matrix"><label for="st_matrix">Matrix</label></div>
+<label for="style" data-i="style" style="margin-top:0">Stil</label>
+<select id="style" name="style" class="sel"></select>
 <small id="h_style"></small>
+<label for="c1Sel" data-i="c1">Primärfarbe</label>
+<div class="inl"><select id="c1Sel" class="sel"></select><input type="color" id="c1" aria-label="Eigene Farbe"></div>
+<label for="c2Sel" data-i="c2">Sekundärfarbe</label>
+<div class="inl"><select id="c2Sel" class="sel"></select><input type="color" id="c2" aria-label="Eigene Farbe"></div>
+<input type="hidden" name="c1" id="c1v"><input type="hidden" name="c2" id="c2v">
+<small id="h_color"></small>
+<label for="ghost" id="l_ghost">Helligkeit unbeleuchteter Segmente (%, 0 = aus)</label>
+<div class="rng" id="b_ghost"><input type="range" name="ghost" id="ghost" min="0" max="30"><span class="val" id="v_ghost"></span></div>
 <label data-i="styles">Eingeschaltete Stile</label>
 <div class="fields" id="stylesOn">
+<div class="chk"><input type="checkbox" id="so_neon" value="neon"><label for="so_neon">Neon</label></div>
 <div class="chk"><input type="checkbox" id="so_flap" value="flap"><label for="so_flap" data-i="so_flap">Klappen</label></div>
+<div class="chk"><input type="checkbox" id="so_crt" value="crt"><label for="so_crt" data-i="so_crt">Röhrenmonitor</label></div>
 <div class="chk"><input type="checkbox" id="so_vfd" value="vfd"><label for="so_vfd">VFD</label></div>
 <div class="chk"><input type="checkbox" id="so_led" value="led"><label for="so_led">LED</label></div>
 <div class="chk"><input type="checkbox" id="so_lcd" value="lcd"><label for="so_lcd">LCD</label></div>
 <div class="chk"><input type="checkbox" id="so_matrix" value="matrix"><label for="so_matrix" data-i="so_matrix">Punktmatrix</label></div>
 </div>
 <small data-i="h_styles">Nur eingeschaltete Stile stehen oben zur Wahl, und nur zwischen ihnen wechselt die BOOT-Taste.</small>
-<div class="row">
- <div><label id="l_on">Leuchtfarbe</label><input type="color" name="on" id="on"></div>
- <div><label data-i="bg">Hintergrund</label><input type="color" name="bg" id="bg"></div>
-</div>
-<label for="ghost" id="l_ghost">Helligkeit unbeleuchteter Segmente (%, 0 = aus)</label>
-<div class="rng"><input type="range" name="ghost" id="ghost" min="0" max="30"><span class="val" id="v_ghost"></span></div>
 <label data-i="rows">Zeilen</label>
 <div class="seg"><input type="radio" name="rows" id="r1" value="1"><label for="r1" data-i="r1">1 Zeile</label><input type="radio" name="rows" id="r2" value="2"><label for="r2" data-i="r2">2 Zeilen</label></div>
 <label data-i="chars">Zeichen je Zeile (Größe der Schrift)</label>
@@ -217,7 +223,7 @@ Zwei Zeilen werden unten bei <b>Aussehen → Zeilen</b> eingestellt.</small>
 // Sprache: Deutsch steht im HTML, Englisch kommt aus EN. Gewaehlte Sprache bleibt im Browser.
 const EN={txt:'Text',secs:'Sections',help:'Help',manual:'Manual (PDF) ↗',ex:'e.g. Hello world',unch:'(unchanged)',row2:'Row 2',
 h_text:'Texts that are too long scroll automatically, with two rows each row on its own. Two rows are set below under <b>Look → Rows</b>.',
-look:'Look',style:'Style',styles:'Switched-on styles',so_flap:'Split-flap',so_matrix:'Dot matrix',h_styles:'Only switched-on styles can be chosen above, and the BOOT button only cycles through them.',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
+look:'Look',style:'Style',styles:'Switched-on styles',so_flap:'Split-flap',so_matrix:'Dot matrix',so_crt:'CRT monitor',c1:'Primary color',c2:'Secondary color',h_styles:'Only switched-on styles can be chosen above, and the BOOT button only cycles through them.',bg:'Background',ghost:'Brightness of unlit segments (%, 0 = off)',
 rows:'Rows',r1:'1 row',r2:'2 rows',chars:'Characters per row (font size)',
 bright:'Brightness (%)',
 scroll:'Scrolling text',speed:'Speed (characters per second)',gap:'Blanks before restarting',
@@ -285,7 +291,7 @@ function setLang(l,keep){lang=l==='en'?'en':'de';document.documentElement.lang=l
  document.querySelectorAll('[data-p]').forEach(e=>{if(e._de===undefined)e._de=e.placeholder;e.placeholder=lang==='en'?EN[e.dataset.p]:e._de});
  $('manual').href=lang==='en'?'Anleitung-A4-EN.pdf':'Anleitung-A4.pdf';
  langSel.value=lang;const o=themeSel.options;o[0].text=T('Automatisch','Automatic');o[1].text=T('Hell','Light');o[2].text=T('Dunkel','Dark');
- allLbl();if(typeof f!=='undefined'){rowsVis();styleVis();wstatus();}}
+ allLbl();if(typeof f!=='undefined'){rowsVis();styleVis();wstatus();}if(window.uiReady){soVis();colorsAgain()}}
 langSel.addEventListener('change',()=>{chosen=true;setLang(langSel.value);devLang()});
 // Darstellung: Automatisch / Hell / Dunkel (gleicher Speicher wie Demo und Projektseite)
 function thmSel(){let t='auto';try{t=localStorage.getItem('textdisplay.theme')||'auto'}catch(e){}themeSel.value=t==='light'||t==='dark'?t:'auto'}
@@ -298,25 +304,40 @@ const f=document.getElementById('f'),w=document.getElementById('w'),h=document.g
 const ranges=['ghost','width','thick','slant','bright','speed','gap','fade'];
 function hex(n){return '#'+n.toString(16).padStart(6,'0')}
 function upd(){ranges.forEach(k=>document.getElementById('v_'+k).textContent=f[k].value)}
-// Stil: Bezeichnungen und passende Regler; beim Wechsel typische Farben des Vorbilds vorschlagen
-// wie STYLE_PRESET in der Firmware
-const STY={led:{on:'#ff3010',bg:'#000000',ghost:6},vfd:{on:'#28e2c4',bg:'#050809',ghost:9},lcd:{on:'#1e2620',bg:'#b4bca8',ghost:7},
- matrix:{on:'#ffa61a',bg:'#060606',ghost:10},flap:{on:'#f2f2ee',bg:'#0e1014',ghost:14}};
-function styleVis(){const st=f.style.value||'led',m=st==='matrix',k=st==='flap',seg=!m&&!k,lcdS=st==='lcd',show=(id,on)=>{$(id).style.display=on?'':'none'};
+// Stile in der Reihenfolge ihrer Geschichte, Namen, typische Primärfarbe (wie Config.c1 der Firmware)
+const ORDER=['neon','flap','crt','vfd','led','lcd','matrix'];
+const SNAME={neon:['Neon','Neon'],flap:['Klappen','Split-flap'],crt:['Röhrenmonitor','CRT monitor'],vfd:['VFD','VFD'],led:['LED','LED'],lcd:['LCD','LCD'],matrix:['Punktmatrix','Dot matrix']};
+const DEF={led:'#ff3010',vfd:'#28e2c4',lcd:'#1e2620',matrix:'#ffa61a',flap:'#141416',neon:'#ff3caa',crt:'#46ff78'};
+// Farben wie bei der Retro-Uhr: acht feste oder eine eigene; die Sekundärfarbe auch automatisch
+const PALETTE=[['Schwarz','Black','#141416'],['Weiß','White','#f6f6f6'],['Creme','Cream','#eee6d0'],['Bernstein','Amber','#ffa61a'],['Rot','Red','#d21e1e'],['Grün','Green','#00963c'],['Blau','Blue','#005adc'],['Magenta','Magenta','#dc00a0']],own={};
+function fill(e,list,v){const k=JSON.stringify(list);if(e.dataset.k!==k){e.dataset.k=k;e.replaceChildren(...list.map(([a,b])=>new Option(a,b)))}e.value=v}
+// Auswahl der Farbe e (c1 oder c2) mit Wert v ('#rrggbb' oder 'auto')
+function color(e,v){v=String(v).toLowerCase();const st=f.style.value,typ=e==='c1'&&!PALETTE.some(p=>p[2]===DEF[st])?[[T('Typisch','Typical'),DEF[st]]]:[];
+ const list=(e==='c2'?[[T('Automatisch','Automatic'),'auto']]:[]).concat(typ,PALETTE.map(p=>[T(p[0],p[1]),p[2]]),[[T('Eigene Farbe','Your own color'),'own']]);
+ const mine=own[e+st]||!list.some(x=>x[1]===v);
+ if(v!=='auto')$(e).value=v;fill($(e+'Sel'),list,mine?'own':v);$(e).style.display=mine?'':'none'}
+// Listen in der neuen Sprache neu aufbauen, Auswahl bleibt
+function colorsAgain(){['c1','c2'].forEach(e=>{const v=$(e+'Sel').value;if(v)color(e,v==='own'?$(e).value:v)})}
+function styleVis(){const st=f.style.value||'led',m=st==='matrix',k=st==='flap',g=st==='neon'||st==='crt',seg=!m&&!k&&!g,lcdS=st==='lcd',show=(id,on)=>{$(id).style.display=on?'':'none'};
  const L=(id,de,en)=>{$(id).textContent=T(de,en)};
- L('l_flap','Klappen','Flaps');
  L('h_style',{led:'Leuchtende Segmente wie bei LED-Anzeigen.',vfd:'Blaugrün leuchtende Segmente mit Gitter, wie im Videorekorder.',lcd:'Dunkle Segmente mit Schatten auf hellem Grund, wie bei Taschenrechner und Digitaluhr.',
-  matrix:'Leuchtpunkte, je Zeichen 5 × 7; Lauftext wandert Punkt für Punkt.',flap:'Fallblattanzeige wie am Bahnhof: Bei jedem Wechsel klappen die Blätter um.'}[st],
+  matrix:'Leuchtpunkte, je Zeichen 5 × 7; Lauftext wandert Punkt für Punkt.',flap:'Fallblattanzeige wie am Bahnhof: Bei jedem Wechsel klappen die Blätter um.',
+  neon:'Leuchtröhren vor einer Ziegelwand, wie bei Leuchtreklamen.',crt:'Leuchtschrift auf einem Röhrenbildschirm mit Bildzeilen und blinkendem Cursor.'}[st],
   {led:'Glowing segments as on LED displays.',vfd:'Blue-green glowing segments with a grid, as in a video recorder.',lcd:'Dark segments with a shadow on a light background, as on calculators and digital watches.',
-  matrix:'Glowing dots, 5 × 7 per character; scrolling text moves dot by dot.',flap:'Split-flap display as at the station: the flaps turn over with every change.'}[st]);
- L('l_on',k?'Schriftfarbe':lcdS?'Segmentfarbe':'Leuchtfarbe',k?'Letter color':m?'Dot color':'Segment color');
- L('l_ghost',k?'Helligkeit der Klappen (%)':m?'Helligkeit unbeleuchteter Punkte (%, 0 = aus)':lcdS?'Sichtbarkeit unbenutzter Segmente (%, 0 = aus)':'Helligkeit unbeleuchteter Segmente (%, 0 = aus)',
-  k?'Brightness of the flaps (%)':m?'Brightness of unlit dots (%, 0 = off)':lcdS?'Visibility of unused segments (%, 0 = off)':'Brightness of unlit segments (%, 0 = off)');
+  matrix:'Glowing dots, 5 × 7 per character; scrolling text moves dot by dot.',flap:'Split-flap display as at the station: the flaps turn over with every change.',
+  neon:'Glowing tubes in front of a brick wall, as on neon signs.',crt:'Glowing letters on a tube screen with scan lines and a blinking cursor.'}[st]);
+ L('h_color',{led:'Primär: die leuchtenden Segmente. Sekundär: der Hintergrund.',vfd:'Primär: die leuchtenden Segmente. Sekundär: der Hintergrund.',lcd:'Primär: die Segmente. Sekundär: der Hintergrund.',
+  matrix:'Primär: die leuchtenden Punkte. Sekundär: der Hintergrund.',flap:'Primär: die Klappen. Sekundär: die Schrift.',neon:'Primär: die Röhren. Sekundär: die Wand.',crt:'Primär: die Schrift. Sekundär: der Bildschirm.'}[st]+T(' Jeder Stil merkt sich seine Farben.',''),
+  {led:'Primary: the lit segments. Secondary: the background.',vfd:'Primary: the lit segments. Secondary: the background.',lcd:'Primary: the segments. Secondary: the background.',
+  matrix:'Primary: the lit dots. Secondary: the background.',flap:'Primary: the flaps. Secondary: the letters.',neon:'Primary: the tubes. Secondary: the wall.',crt:'Primary: the letters. Secondary: the screen.'}[st]+' Each style keeps its own colors.');
+ L('l_ghost',m?'Helligkeit unbeleuchteter Punkte (%, 0 = aus)':lcdS?'Sichtbarkeit unbenutzter Segmente (%, 0 = aus)':'Helligkeit unbeleuchteter Segmente (%, 0 = aus)',
+  m?'Brightness of unlit dots (%, 0 = off)':lcdS?'Visibility of unused segments (%, 0 = off)':'Brightness of unlit segments (%, 0 = off)');
  L('l_width',k?'Klappenbreite (% der Höhe)':'Zeichenbreite (% der Höhe)',k?'Flap width (% of height)':'Character width (% of height)');
  L('l_thick',m?'Punktgröße':'Strichstärke (% der Höhe)',m?'Dot size':'Stroke thickness (% of height)');
  L('l_slant','Schrägstellung (%)','Slant (%)');
  L('l_fade',k?'Klappdauer je Schritt (ms, 0 = sofort)':'Überblendung je Schritt (ms, 0 = aus)',k?'Flap time per step (ms, 0 = instant)':'Cross-fade per step (ms, 0 = off)');
- show('l_width',!m);show('b_width',!m);show('l_thick',!k);$('thick').parentNode.style.display=k?'none':'';
+ show('l_ghost',seg||m);show('b_ghost',seg||m);
+ show('l_width',!m);show('b_width',!m);show('l_thick',seg||m);$('thick').parentNode.style.display=seg||m?'':'none';
  show('l_slant',seg);show('b_slant',seg);show('l_fade',!m);show('b_fade',!m);}
 // zweite Textzeile nur bei zweizeiliger Anzeige zeigen
 function rowsVis(){const two=f.rows.value==='2';document.getElementById('row2').style.display=two?'':'none';
@@ -342,13 +363,23 @@ async function send(live){
 let saveT=null;
 function saveSoon(ms){clearTimeout(saveT);saveT=setTimeout(()=>{clearTimeout(timer);send(false)},ms)}
 f.addEventListener('input',e=>{
+ if(e.target.name==='style')return;               // eigener Ablauf, siehe unten
  if(e.target.name)dirty.add(e.target.name);
- if(e.target.name==='style'){if(cfgc)cfgc.style=f.style.value;const p=STY[f.style.value];f.on.value=p.on;f.bg.value=p.bg;f.ghost.value=p.ghost;['on','bg','ghost'].forEach(k=>dirty.add(k));styleVis()}
- upd();rowsVis();clearTimeout(timer);timer=setTimeout(()=>send(true),250);saveSoon(1500)});
+ upd();rowsVis();later()});
+function later(){clearTimeout(timer);timer=setTimeout(()=>send(true),250);saveSoon(1500)}
+// Stil wechseln: das Gerät liefert danach dessen Farben
+f.style.addEventListener('change',async()=>{if(cfgc)cfgc.style=f.style.value;styleVis();clearTimeout(timer);dirty.add('style');await send(true);saveSoon(1500);load()});
+// Farben: Auswahl aus der Liste oder eigene Farbe
+['c1','c2'].forEach(e=>{
+ $(e+'Sel').addEventListener('change',()=>{const v=$(e+'Sel').value;own[e+f.style.value]=v==='own';
+  if(v==='own'){$(e).style.display='';return}
+  $(e).style.display='none';$(e+'v').value=v;dirty.add(e);later()});
+ $(e).addEventListener('input',()=>{$(e+'v').value=$(e).value;dirty.add(e);later()})});
 f.addEventListener('submit',e=>{e.preventDefault();saveSoon(0)});
 // Stile ein- und ausschalten (mindestens einer); ist der aktuelle aus, nimmt das Geraet den naechsten
 const SO=[...document.querySelectorAll('#stylesOn input')];
-function soVis(){SO.forEach(x=>{const r=$('st_'+x.value);r.disabled=!x.checked;r.nextElementSibling.style.display=x.checked?'':'none'})}
+function soVis(){const on=SO.filter(x=>x.checked).map(x=>x.value),cur=f.style.value;
+ fill(f.style,ORDER.filter(k=>on.includes(k)||k===cur).map(k=>[T(SNAME[k][0],SNAME[k][1]),k]),cur)}
 SO.forEach(x=>x.addEventListener('change',async()=>{
  const v=SO.filter(y=>y.checked).map(y=>y.value);
  if(!v.length){x.checked=true;note(false,T('Mindestens ein Stil','At least one style'));return}
@@ -394,8 +425,9 @@ function load(){fetch('/api/config').then(r=>r.json()).then(c=>{
  for(let n=3;n<=8;n++){const on=n<=(c.charsmax||6);document.getElementById('c'+n).disabled=!on;
   document.querySelector('label[for=c'+n+']').style.display=on?'':'none';}
  f.chars.value=c.chars;ranges.forEach(k=>f[k].value=c[k]);
- f.on.value=hex(c.on);f.bg.value=hex(c.bg);f.style.value=c.style||'led';styleVis();
- const on=(c.styles||'flap,vfd,led,lcd,matrix').split(',');SO.forEach(x=>x.checked=on.includes(x.value));soVis();
+ const on=(c.styles||ORDER.join(',')).split(',');SO.forEach(x=>x.checked=on.includes(x.value));
+ fill(f.style,[[c.style,c.style]],c.style||'led');soVis();styleVis();
+ if(!dirty.has('c1'))color('c1',c.c1||hex(c.on));if(!dirty.has('c2'))color('c2',c.c2||'auto');
  f.flip.checked=c.flip;
  if(document.activeElement!==h.apssid)h.apssid.value=c.apssid;h.apopen.checked=c.apopen;pwVis();
   cfgc=c;
@@ -414,10 +446,11 @@ function scr(){if(document.hidden){setTimeout(scr,1000);return}
    for(;n>0&&p<W*H;n--,p++){d[p*4]=r;d[p*4+1]=g;d[p*4+2]=bl;d[p*4+3]=255}}
   lx.putImageData(im,0,0);
   if(!dirty.has('flip'))f.flip.checked=fl;   // Drehung per BOOT-Taste uebernehmen
-  const st=['led','vfd','lcd','matrix','flap'][v.getUint16(4,true)>>1&7];   // Stil per BOOT-Taste: Farben neu holen
+  const st=['led','vfd','lcd','matrix','flap','neon','crt'][v.getUint16(4,true)>>1&7];   // Stil per BOOT-Taste: Farben neu holen
   if(cfgc&&cfgc.style&&st&&st!==cfgc.style&&!dirty.size){cfgc.style=st;load()}
   lcd.style.transform=cfgc&&fl!==cfgc.flip0?'rotate(180deg)':'';lcd.style.filter='brightness('+f.bright.value/100+')';
   setTimeout(scr,150)}).catch(e=>{if(e!==0)setTimeout(scr,2000)})}
+window.uiReady=true;
 setLang(lang,true);
 load();spy();scr();
 </script></body></html>)HTML";

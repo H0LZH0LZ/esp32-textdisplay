@@ -62,15 +62,15 @@ def matrix_font(h):
     return rows
 
 
-def flap_font(h):
-    """Klappenschrift aus flapfont.h: Versalhöhe, 4-Bit-Punkte (Base64) und Zeichentabelle."""
-    cap = int(re.search(r'#define\s+FLAP_CAP\s+(\d+)', h).group(1))
-    m = re.search(r'FLAP_BITS\[\] PROGMEM = \{(.*?)\};', h, re.S)
+def bitmap_font(h, pre):
+    """Schrift aus flapfont.h, crtfont.h oder neonfont.h (Kürzel pre): Versalhöhe, 4-Bit-Punkte (Base64) und Zeichentabelle."""
+    cap = int(re.search(r'#define\s+%s_CAP\s+(\d+)' % pre, h).group(1))
+    m = re.search(r'%s_BITS\[\] PROGMEM = \{(.*?)\};' % pre, h, re.S)
     data = bytes(int(x) for x in re.findall(r'\d+', m.group(1)))
-    g = re.search(r'FLAP_GLYPHS\[\] = \{(.*?)\n\};', h, re.S)
+    g = re.search(r'%s_GLYPHS\[\] = \{(.*?)\n\};' % pre, h, re.S)
     glyphs = [[int(v) for v in t.split(',')] for t in re.findall(r'\{([-\d, ]+)\}', g.group(1))]
     if not glyphs or any(len(x) != 6 for x in glyphs):
-        fail('FLAP_GLYPHS in flapfont.h unvollständig')
+        fail('%s_GLYPHS unvollständig' % pre)
     return {'cap': cap, 'bits': base64.b64encode(data).decode(), 'glyphs': glyphs}
 
 
@@ -81,15 +81,6 @@ def style_order(ino):
     if not m:
         fail('STYLE_ORDER nicht gefunden')
     return [names.index(n.strip()) for n in m.group(1).split(',')]
-
-
-def style_preset(ino):
-    """STYLE_PRESET: je Stil Leuchtfarbe, Hintergrund, Helligkeit unbeleuchtet."""
-    m = re.search(r'STYLE_PRESET\[ST_COUNT\] = \{(.*?)\};', ino, re.S)
-    p = [[int(a, 16), int(b, 16), int(c)] for a, b, c in re.findall(r'\{0x(\w+), 0x(\w+), (\d+)\}', m.group(1) if m else '')]
-    if len(p) != 5:
-        fail('STYLE_PRESET nicht gefunden')
-    return p
 
 
 def defaults(ino):
@@ -107,7 +98,13 @@ def defaults(ino):
         d[name] = (val == 'true') if typ == 'bool' else int(val, 0)
     for name, macro in re.findall(r'(\w+)\s*=\s*(DEFAULT_\w+)', m.group(1)):
         d[name] = defs.get(macro, '')
-    for k in ('on', 'bg', 'chars', 'rows', 'width', 'thick', 'slant', 'bright', 'speed', 'gap', 'fade', 'ghost', 'flip', 'apSsid', 'apPass'):
+    # Farben je Stil: c1 (Primär) und c2 (Sekundär, -1 = automatisch)
+    for name in ('c1', 'c2'):
+        c = re.search(r'\b%s\[ST_COUNT\]\s*=\s*\{([^}]*)\}' % name, m.group(1))
+        if not c:
+            fail('Standardfarben %s fehlen' % name)
+        d[name] = [int(v, 0) for v in c.group(1).split(',')]
+    for k in ('c1', 'c2', 'chars', 'rows', 'width', 'thick', 'slant', 'bright', 'speed', 'gap', 'fade', 'ghost', 'flip', 'apSsid', 'apPass'):
         if k not in d:
             fail('Standardwert %s fehlt' % k)
     return d
@@ -175,11 +172,12 @@ def main():
     data = {
         'font': font(read(FW, 'seg16.h')),
         'matrix': matrix_font(read(FW, 'matrix5x7.h')),
-        'flap': flap_font(read(FW, 'flapfont.h')),
+        'flap': bitmap_font(read(FW, 'flapfont.h'), 'FLAP'),
+        'crt': bitmap_font(read(FW, 'crtfont.h'), 'CRT'),
+        'neon': bitmap_font(read(FW, 'neonfont.h'), 'NEON'),
         'defaults': defaults(ino),
         'ranges': ranges(ino),
         'styleOrder': style_order(ino),
-        'stylePreset': style_preset(ino),
         'maxLen': int(re.search(r'#define\s+MAX_TEXT_LEN\s+(\d+)', ino).group(1)),
         'defines': {k: int(v) for k, v in re.findall(r'#define\s+(\w+_MS)\s+(\d+)', ino)},
         'boards': {'s2': board('st7735.h'), 's3': board('st7789_tdisplay_s3.h')},

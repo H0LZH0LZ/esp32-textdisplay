@@ -2,30 +2,34 @@
 
 🇩🇪 [Deutsch](README.md) · 🇬🇧 **English**
 
-A small display that shows any text in the style of old displays (split-flap, VFD, LED, LCD or dot matrix), for the
+A small display that shows any text in the style of old displays (neon, split-flap, CRT monitor, VFD, LED, LCD or dot matrix), for the
 **Waveshare ESP32-S2-LCD-0.96** and the **LILYGO T-Display-S3**.
 
 ![Preview](docs/readme/display.png)
 
 **[Project page with browser installation](https://h0lzh0lz.github.io/esp32-textdisplay/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-textdisplay/demo/)**
 
-> **Status:** tested on the board. The styles split-flap, VFD, LCD and dot matrix (from 1.2) have only been checked on the PC and in the demo.
+> **Status:** tested on the board. The styles split-flap, VFD, LCD and dot matrix (from 1.2) as well as neon, CRT monitor and the primary and secondary color (from 1.4) have only been checked on the PC and in the demo.
 
 ## Features
 
 Firmware for the **Waveshare ESP32-S2-LCD-0.96** (ESP32-S2, 0.96″ IPS LCD 160×80, ST7735S, default)
 and alternatively for the **LILYGO T-Display-S3** (ESP32-S3, 1.9″ IPS LCD 320×170, ST7789).
-It shows a freely configurable text in the style of an old display. There are five **styles**, in the
+It shows a freely configurable text in the style of an old display. There are seven **styles**, in the
 order of their history:
 
+- **Neon:** glowing tubes in front of a brick wall, as on neon signs
 - **Split-flap:** as at the station, the flaps turn over with every change
+- **CRT monitor:** glowing letters on an old screen, with scan lines, a darker edge and a blinking cursor
 - **VFD:** blue-green glowing 16-segment characters with grid and filaments, as in a video recorder
 - **LED:** glowing 16-segment characters
 - **LCD:** dark segments with a shadow on a light background, as on calculators and digital watches
 - **Dot matrix:** glowing dots, 5 × 7 per character; scrolling text moves dot by dot (default: at first only this one is switched on)
 
-When you change the style, the settings page suggests the typical colors of the original; you can
-change them freely afterwards. Under **Switched-on styles** each style can be switched on and off (at least one
+Each style has two colors, as on the retro clock: the **primary color** (what glows; for split-flap the flaps)
+and the **secondary color** (the background, the wall for neon, the letters for split-flap). You can pick one of eight
+colors or your own; the secondary color can also stay “Automatic” and then matches the primary color.
+Each style keeps its own colors, from the factory those of its original. Under **Switched-on styles** each style can be switched on and off (at least one
 stays on): switched-off styles are missing from the choice, and the BOOT button skips them. The text is stored
 permanently. If it is too long for the display, it scrolls through character by character without
 pausing, like on a real segment display; after a configurable number of blanks (default 3) the text
@@ -79,7 +83,7 @@ The settings page is available in German and English (menu **☰** at the top le
 The switch applies to the whole device: messages on the display (e.g. Wi-Fi info) and the serial console follow (in the console: `/lang de` or `/lang en`).
 
 **BOOT button:**
-- **press once briefly:** next switched-on style (split-flap → VFD → LED → LCD → dot matrix → split-flap), each with its typical colors; stays saved
+- **press once briefly:** next switched-on style (neon → split-flap → CRT monitor → VFD → LED → LCD → dot matrix → neon), each with its colors; stays saved
 - **hold for about 1 second and release:** rotate the text by 180° (stays saved)
 - **press twice quickly (double click):** show the hotspot name, the password if set, and the IP addresses as scrolling text. Another double click hides the info again, otherwise it disappears after 30 seconds.
 - **hold for 5 seconds:** reset the hotspot's Wi-Fi password (hotspot without password again).
@@ -101,11 +105,11 @@ An unknown command or an invalid value gives an error message, the text stays un
 | `Hello world` | set the text (anything not starting with `/`) | max. 200 characters | – |
 | `/text <text>` | set a text that itself starts with `/`; `/text` alone clears the text | max. 200 characters | – |
 | `/text2 <text>` | text of the lower row (with `/rows 2`); `/text2` alone clears it | max. 200 characters | – |
-| `/style <name>` | style: `flap` (split-flap), `vfd`, `led`, `lcd` or `matrix` (dot matrix); also switches it on | | `matrix` |
+| `/style <name>` | style: `neon`, `flap` (split-flap), `crt` (CRT monitor), `vfd`, `led`, `lcd` or `matrix` (dot matrix); also switches it on | | `matrix` |
 | `/styles <list>` | switched-on styles, e.g. `/styles flap,vfd,led`; the BOOT button only cycles through these | at least one | `matrix` |
-| `/color <RRGGBB>` | segment color (split-flap: letter color), e.g. `/color 2060FF` | hex color | `FFA61A` |
-| `/background <RRGGBB>` | background color | hex color | `060606` |
-| `/ghost <n>` | brightness of unlit segments or dots in % of the segment color (always follows the segment color), `0` = hidden; for split-flap the brightness of the flaps | 0 – 30 | `10` |
+| `/color <RRGGBB>` | primary color of the shown style (what glows; split-flap: the flaps), e.g. `/color 2060FF` | hex color | per style, dot matrix `FFA61A` |
+| `/background <RRGGBB>` | secondary color of the shown style (background; neon: wall; split-flap: letters), `auto` = automatic | hex color or `auto` | `auto` |
+| `/ghost <n>` | brightness of unlit segments or dots in % of the primary color (always follows the primary color), `0` = hidden; only for segments and dot matrix | 0 – 30 | `10` |
 | `/chars <n>` | characters per row (sets the font size) | 3 – 6, T-Display-S3: 3 – 8 | `4` |
 | `/rows <1\|2>` | one or two rows, both the same size, each with its own text | 1 / 2 | `1` |
 | `/width <n>` | character width in % of the height | 30 – 90 | `66` |
@@ -129,7 +133,7 @@ Numbers outside the range are set to the nearest allowed value. All changes are 
 immediately.
 
 **Which characters work?** The text is stored in capital letters (also Ä/Ö/Ü; ß becomes SS).
-Split-flap and dot matrix show all characters of the keyboard. With the segment styles (VFD, LED, LCD)
+Neon, split-flap, CRT monitor and dot matrix show all characters of the keyboard. With the segment styles (VFD, LED, LCD)
 letters, digits, space and
 `! " # $ % & ' ( ) * + , - . / < = > ? [ \ ] ^ _ { | }` are shown.
 - Umlauts are written as ae/oe/ue, ß as ss and € as EUR, because a 16-segment display has no dots
@@ -166,7 +170,7 @@ letters, digits, space and
 
 - `Textdisplay/Textdisplay.ino`: main program (Wi-Fi, web server, console, scrolling text)
 - `Textdisplay/seg16.h`: 16-segment character set and renderer with anti-aliasing (LED, VFD, LCD)
-- `Textdisplay/styles.h`: dot matrix and split-flap; `matrix5x7.h` and `flapfont.h` are their fonts, generated with `python3 tools/make_fonts.py` (needs `pip install pillow`)
+- `Textdisplay/styles.h`: dot matrix, split-flap, neon and CRT monitor; `matrix5x7.h`, `flapfont.h`, `neonfont.h` and `crtfont.h` are their fonts, generated with `python3 tools/make_fonts.py` (needs `pip install pillow`)
 - `Textdisplay/display.h`: picks the display driver matching the chip (ESP32-S2 or ESP32-S3)
 - `Textdisplay/st7735.h`: lean driver for the Waveshare display (no external libraries)
 - `Textdisplay/st7789_tdisplay_s3.h`: driver for the T-Display-S3 (via `esp_lcd` from ESP-IDF)
@@ -194,5 +198,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Included or used:
 |---|---|---|
 | Font of the web pages and the guide | [Raleway](https://github.com/impallari/Raleway), reduced in the firmware as “Textdisplay Sans” | [SIL OFL 1.1](fonts/OFL.txt) |
 | Split-flap font | [Barlow Condensed](https://github.com/jpt/barlow) SemiBold, as a bitmap in the firmware | [SIL OFL 1.1](tools/fonts/OFL.txt) |
+| Neon font | [Inter](https://github.com/rsms/inter) Thin, thickened, as a bitmap in the firmware | [SIL OFL 1.1](tools/fonts/OFL-Inter.txt) |
+| CRT monitor font | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) Bold, as a bitmap in the firmware | [SIL OFL 1.1](tools/fonts/OFL-JetBrainsMono.txt) |
 | Browser installation | [ESP Web Tools](https://github.com/esphome/esp-web-tools) with German texts added | [Apache 2.0](web/ewt/LICENSE) |
 | Arduino | [arduino-esp32](https://github.com/espressif/arduino-esp32) | LGPL 2.1 |

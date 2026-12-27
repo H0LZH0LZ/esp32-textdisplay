@@ -5,6 +5,8 @@
 #include "seg16.h"
 #include "matrix5x7.h"
 #include "flapfont.h"
+#include "crtfont.h"
+#include "neonfont.h"
 
 // ---------------------------------------------------------------- Punktmatrix
 // Die ganze Flaeche ist ein Raster aus runden Leuchtpunkten; unbeleuchtete Punkte glimmen schwach.
@@ -242,5 +244,189 @@ private:
       }
     }
     return min(16, sum * 16 / (15 * n * n));
+  }
+};
+
+// ---------------------------------------------------------------- Neon und Roehrenmonitor
+// Beide leuchten mit Schein: Die Zeichen kommen als Helligkeit 0..255 in ein Bild so gross wie
+// das Display, daraus entsteht mit zweimal waagerechter und senkrechter Kastenunschaerfe der
+// Leuchtschein. Neon: Roehren aus gleich dicken Linien vor einer Ziegelwand. Roehrenmonitor:
+// Festbreitenschrift mit Bildzeilen und zum Rand hin dunkler. Ueberblenden = Nachleuchten.
+enum GlowMode { GLOW_NEON, GLOW_CRT };
+
+class GlowRenderer {
+public:
+  int cellW = 0, cellH = 0, advance = 0;
+
+  ~GlowRenderer() { free(ink_); free(rowK_); }
+
+  // h: Hoehe des Zeichenfelds, w: Breite, sp: Abstand zwischen den Feldern
+  bool build(GlowMode m, int fbW, int fbH, int h, int w, int sp) {
+    mode_ = m; W_ = fbW; H_ = fbH;
+    cellH = h; cellW = w; advance = w + sp;
+    bits_ = m == GLOW_NEON ? NEON_BITS : CRT_BITS;
+    glyphs_ = m == GLOW_NEON ? NEON_GLYPHS : CRT_GLYPHS;
+    count_ = m == GLOW_NEON ? NEON_COUNT : CRT_COUNT;
+    cap_ = h * 0.7f;
+    scale_ = (m == GLOW_NEON ? NEON_CAP : CRT_CAP) / cap_;   // Bezugspixel je Bildpixel
+    ss_ = constrain((int)ceilf(scale_), 2, 4);
+    r_ = max(1, (int)lroundf(cap_ * (m == GLOW_NEON ? 0.12f : 0.05f)));   // Reichweite des Scheins
+    free(ink_); free(rowK_);
+    ink_ = (uint8_t *)malloc(fbW * fbH * 3);                // Zeichen, Zwischenschritt, Schein
+    rowK_ = (uint16_t *)malloc((fbW + fbH) * sizeof(uint16_t));
+    if (!ink_ || !rowK_) return false;
+    tmp_ = ink_ + fbW * fbH; glow_ = tmp_ + fbW * fbH;
+    memset(ink_, 0, fbW * fbH * 3);
+    sum_ = 0xFFFFFFFF;
+    colK_ = rowK_ + fbH;
+    // Roehrenmonitor: jede dritte Bildzeile etwas dunkler, zum Rand hin dunkler
+    int scan = 3;
+    int64_t cx = (int64_t)(fbW - 1) * (fbW - 1) * (fbW - 1), cy = (int64_t)(fbH - 1) * (fbH - 1) * (fbH - 1);
+    for (int y = 0; y < fbH; y++) {
+      int64_t d = abs(2 * y - (fbH - 1));
+      int k = 256 - (int)(80 * d * d * d / cy);
+      rowK_[y] = (uint16_t)(y % scan == scan - 1 ? k * 13 / 16 : k);
+    }
+    for (int x = 0; x < fbW; x++) {
+      int64_t d = abs(2 * x - (fbW - 1));
+      colK_[x] = (uint16_t)(256 - (int)(80 * d * d * d / cx));
+    }
+    brickH_ = max(5, fbH / 12);                              // Neon: Ziegelwand
+    brickW_ = brickH_ * 5 / 2;
+    return true;
+  }
+  int textWidth(int n) const { return n > 0 ? n * cellW + (n - 1) * (advance - cellW) : 0; }
+
+  void setColors(uint32_t on, uint32_t bg) {
+    on_ = on; bg_ = bg;
+    core_ = mix888(on, 0xFFFFFF, mode_ == GLOW_NEON ? 7 : 4);   // Kern der Roehre weisslicher
+    mortar_ = mix888(bg, 0, 8);
+    bgc_ = blend565(bg, bg, 0);
+  }
+  uint16_t background() const { return bgc_; }
+
+  void clear() { if (ink_) memset(ink_, 0, W_ * H_); }
+
+  // Zeichen in das Leuchtbild, zwischen from und to ueberblendet (mix 0..16)
+  void drawCharFade(int x0, int y0, char from, char to, int mix) {
+    if (!ink_) return;
+    const FlapGlyph *gf = glyph(from), *gt = glyph(to);
+    mix = constrain(mix, 0, 16);
+    int mx = cellW / 3, my = cellH / 6;                      // breite Zeichen duerfen ueberstehen
+    for (int y = -my; y < cellH + my; y++) {
+      int fy = y0 + y;
+      if (fy < 0 || fy >= H_) continue;
+      uint8_t *d = ink_ + fy * W_;
+      for (int x = -mx; x < cellW + mx; x++) {
+        int fx = x0 + x;
+        if (fx < 0 || fx >= W_) continue;
+        int a = gf && mix < 16 ? coverage(gf, x, y) : 0;
+        int b = gt && mix > 0 ? coverage(gt, x, y) : 0;
+        int v = min(255, a * (16 - mix) + b * mix);
+        if (v > d[fx]) d[fx] = (uint8_t)v;
+      }
+    }
+  }
+
+  // Schein berechnen (nur wenn sich die Zeichen geaendert haben) und alles ins Bild
+  void finish(uint16_t *fb) {
+    if (!ink_) return;
+    int N = W_ * H_;
+    uint32_t s = 0;
+    for (int i = 0; i < N; i++) s = s * 31 + ink_[i];
+    if (s != sum_) {
+      sum_ = s;
+      boxH(ink_, tmp_); boxV(tmp_, glow_);
+      boxH(glow_, tmp_); boxV(tmp_, glow_);
+    }
+    int gain = mode_ == GLOW_NEON ? 56 : 40;                 // Verstaerkung des Scheins in 16teln
+    int oR = on_ >> 16 & 255, oG = on_ >> 8 & 255, oB = on_ & 255;
+    int cR = core_ >> 16 & 255, cG = core_ >> 8 & 255, cB = core_ & 255;
+    for (int y = 0; y < H_; y++) {
+      bool mrow = y % brickH_ == 0;
+      int shift = (y / brickH_ & 1) * (brickW_ / 2);
+      for (int x = 0; x < W_; x++) {
+        int i = y * W_ + x;
+        uint32_t base = bg_;
+        if (mode_ == GLOW_NEON && (mrow || (x + shift) % brickW_ == 0)) base = mortar_;
+        int g = min(255, glow_[i] * gain / 16);
+        int r = min(255, (int)(base >> 16 & 255) + (oR * g >> 8));
+        int gg = min(255, (int)(base >> 8 & 255) + (oG * g >> 8));
+        int b = min(255, (int)(base & 255) + (oB * g >> 8));
+        int v = ink_[i];
+        if (v) { r += (cR - r) * v / 255; gg += (cG - gg) * v / 255; b += (cB - b) * v / 255; }
+        if (mode_ == GLOW_CRT) {
+          int k = rowK_[y] * colK_[x] >> 8;
+          r = r * k >> 8; gg = gg * k >> 8; b = b * k >> 8;
+        }
+        uint16_t c = (uint16_t)(((r & 0xF8) << 8) | ((gg & 0xFC) << 3) | (b >> 3));
+        fb[i] = (uint16_t)((c >> 8) | (c << 8));
+      }
+    }
+  }
+
+private:
+  GlowMode mode_ = GLOW_NEON;
+  const uint8_t *bits_ = NEON_BITS;
+  const FlapGlyph *glyphs_ = NEON_GLYPHS;
+  int count_ = 0, W_ = 0, H_ = 0, ss_ = 2, r_ = 2, brickH_ = 8, brickW_ = 20;
+  float cap_ = 40, scale_ = 1;
+  uint8_t *ink_ = nullptr, *tmp_ = nullptr, *glow_ = nullptr;
+  uint16_t *rowK_ = nullptr, *colK_ = nullptr, bgc_ = 0;
+  uint32_t on_ = 0xFF3CAA, bg_ = 0, core_ = 0xFFFFFF, mortar_ = 0, sum_ = 0;
+
+  const FlapGlyph *glyph(char c) const {
+    if (c >= 'a' && c <= 'z') c -= 32;
+    for (int i = 0; i < count_; i++)
+      if (glyphs_[i].code == (uint8_t)c) return glyphs_[i].w ? &glyphs_[i] : nullptr;
+    return nullptr;
+  }
+
+  // Deckung 0..16 am Punkt (x, y) des Zeichenfelds, Mittelwert von ss x ss Abtastungen
+  int coverage(const FlapGlyph *g, int x, int y) const {
+    float capTop = (cellH - cap_) / 2;
+    float bx = (x - cellW / 2.0f) * scale_ - g->x, by = (y - capTop) * scale_ - g->y;
+    if (by + scale_ < 0 || by >= g->h || bx + scale_ < 0 || bx >= g->w) return 0;
+    int sum = 0, n = ss_;
+    for (int j = 0; j < n; j++) {
+      int yy = (int)floorf(by + (j + 0.5f) * scale_ / n);
+      if (yy < 0 || yy >= g->h) continue;
+      const uint8_t *rowp = bits_ + g->offset + yy * ((g->w + 1) / 2);
+      for (int i = 0; i < n; i++) {
+        int xx = (int)floorf(bx + (i + 0.5f) * scale_ / n);
+        if (xx < 0 || xx >= g->w) continue;
+        uint8_t b = pgm_read_byte(rowp + xx / 2);
+        sum += (xx & 1) ? (b & 15) : (b >> 4);
+      }
+    }
+    return min(16, sum * 16 / (15 * n * n));
+  }
+
+  // Kastenunschaerfe mit Radius r_, ausserhalb des Bildes dunkel
+  void boxH(const uint8_t *src, uint8_t *dst) const {
+    int r = r_, n = 2 * r + 1;
+    for (int y = 0; y < H_; y++) {
+      const uint8_t *s = src + y * W_;
+      uint8_t *d = dst + y * W_;
+      int acc = 0;
+      for (int x = 0; x < r && x < W_; x++) acc += s[x];
+      for (int x = 0; x < W_; x++) {
+        if (x + r < W_) acc += s[x + r];
+        d[x] = (uint8_t)(acc / n);
+        if (x - r >= 0) acc -= s[x - r];
+      }
+    }
+  }
+  void boxV(const uint8_t *src, uint8_t *dst) const {
+    int r = r_, n = 2 * r + 1;
+    for (int x = 0; x < W_; x++) {
+      int acc = 0;
+      for (int y = 0; y < r && y < H_; y++) acc += src[y * W_ + x];
+      for (int y = 0; y < H_; y++) {
+        if (y + r < H_) acc += src[(y + r) * W_ + x];
+        dst[y * W_ + x] = (uint8_t)(acc / n);
+        if (y - r >= 0) acc -= src[(y - r) * W_ + x];
+      }
+    }
   }
 };

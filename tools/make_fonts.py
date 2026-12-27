@@ -2,6 +2,7 @@
 """Erzeugt die Schriften der Stile Punktmatrix und Klappen:
 
   Textdisplay/matrix5x7.h   5x7-Punktschrift (eigene Zeichnung, unten als Bild)
+  Textdisplay/crtfont.h     Röhrenmonitor: JetBrains Mono Bold, Textdisplay/neonfont.h Neon: Inter Thin
   Textdisplay/flapfont.h    Klappanzeige: Barlow Condensed SemiBold (SIL OFL, tools/fonts/) als
                             4-Bit-Graustufen in einer großen Bezugsgröße; Firmware und Demo verkleinern
 
@@ -119,16 +120,18 @@ def matrix():
     print('matrix5x7.h: 95 Zeichen')
 
 
-def flap():
-    font = ImageFont.truetype(str(ROOT / 'tools/fonts/BarlowCondensed-SemiBold.ttf'), FLAP_SIZE)
+def bitmap_font(ttf, size, prefix, out, note, stroke=0):
+    """Schrift als 4-Bit-Bitmaps in einer großen Bezugsgröße; Firmware und Demo verkleinern.
+    stroke: Linien um so viele Pixel verbreitern (Neon: gleichmäßig dicke Röhren)."""
+    font = ImageFont.truetype(str(ROOT / 'tools/fonts' / ttf), size)
     cap = font.getbbox('H')
-    capTop, capH = cap[1], cap[3] - cap[1]
+    capTop, capH = cap[1] - stroke, cap[3] - cap[1] + 2 * stroke
     glyphs, bits = [], bytearray()
     for ch in FLAP_CHARS:
-        x0, y0, x1, y1 = font.getbbox(ch)
+        x0, y0, x1, y1 = font.getbbox(ch, stroke_width=stroke)
         w, h = max(1, x1 - x0), max(1, y1 - y0)
         img = Image.new('L', (w, h))
-        ImageDraw.Draw(img).text((-x0, -y0), ch, 255, font=font)
+        ImageDraw.Draw(img).text((-x0, -y0), ch, 255, font=font, stroke_width=stroke, stroke_fill=255)
         ink = img.getbbox()
         if not ink:
             glyphs.append((ord(ch), 0, 0, 0, 0, len(bits)))
@@ -137,7 +140,7 @@ def flap():
         w, h = ink[2] - ink[0], ink[3] - ink[1]
         top = y0 + ink[1] - capTop                     # Oberkante relativ zur Versaloberkante
         px = img.load()
-        # waagerechte Lage: Mitte der Tinte, so stehen die Zeichen mittig auf der Klappe
+        # waagerechte Lage: Mitte der Tinte, so stehen die Zeichen mittig in ihrem Feld
         glyphs.append((ord(ch), w, h, -(w // 2), top, len(bits)))
         for y in range(h):
             for x in range(0, w, 2):
@@ -146,19 +149,39 @@ def flap():
                 bits.append(a << 4 | b)
     rows = '\n'.join('  ' + ','.join(map(str, bits[i:i + 40])) + ',' for i in range(0, len(bits), 40))
     table = '\n'.join('  {%d, %d, %d, %d, %d, %d},' % g for g in glyphs)
-    text = ('// ERZEUGT von tools/make_fonts.py, nicht von Hand ändern.\n'
-            '// Schrift: Barlow Condensed SemiBold, Copyright 2017 The Barlow Project Authors,\n'
-            '// SIL Open Font License 1.1 (tools/fonts/OFL.txt). 4 Bit je Punkt, zwei Punkte je Byte.\n'
-            '#pragma once\n#include <Arduino.h>\n\n'
-            'struct FlapGlyph { uint16_t code; uint8_t w, h; int8_t x; int16_t y; uint32_t offset; };\n'
-            '#define FLAP_CAP %d   // Versalhöhe der Bezugsschrift in Pixel\n\n' % capH +
-            'static const uint8_t FLAP_BITS[] PROGMEM = {\n' + rows + '\n};\n'
-            'static const FlapGlyph FLAP_GLYPHS[] = {\n' + table + '\n};\n'
-            'static const int FLAP_COUNT = %d;\n' % len(glyphs))
-    (ROOT / 'Textdisplay/flapfont.h').write_text(text, encoding='utf-8')
-    print('flapfont.h: %d Zeichen, %d Byte, Versalhöhe %d' % (len(glyphs), len(bits), capH))
+    struct = ('struct FlapGlyph { uint16_t code; uint8_t w, h; int8_t x; int16_t y; uint32_t offset; };\n'
+              if prefix == 'FLAP' else '#include "flapfont.h"   // struct FlapGlyph\n')
+    text = ('// ERZEUGT von tools/make_fonts.py, nicht von Hand ändern.\n' + note +
+            '// 4 Bit je Punkt, zwei Punkte je Byte.\n'
+            '#pragma once\n#include <Arduino.h>\n\n' + struct +
+            '#define %s_CAP %d   // Versalhöhe der Bezugsschrift in Pixel\n\n' % (prefix, capH) +
+            'static const uint8_t %s_BITS[] PROGMEM = {\n' % prefix + rows + '\n};\n'
+            'static const FlapGlyph %s_GLYPHS[] = {\n' % prefix + table + '\n};\n'
+            'static const int %s_COUNT = %d;\n' % (prefix, len(glyphs)))
+    (ROOT / 'Textdisplay' / out).write_text(text, encoding='utf-8')
+    print('%s: %d Zeichen, %d Byte, Versalhöhe %d' % (out, len(glyphs), len(bits), capH))
+
+
+def flap():
+    bitmap_font('BarlowCondensed-SemiBold.ttf', FLAP_SIZE, 'FLAP', 'flapfont.h',
+                '// Schrift: Barlow Condensed SemiBold, Copyright 2017 The Barlow Project Authors,\n'
+                '// SIL Open Font License 1.1 (tools/fonts/OFL.txt).\n')
+
+
+def crt():
+    bitmap_font('JetBrainsMono-Bold.ttf', 112, 'CRT', 'crtfont.h',
+                '// Röhrenmonitor: JetBrains Mono Bold, Copyright 2020 The JetBrains Mono Project Authors,\n'
+                '// SIL Open Font License 1.1 (tools/fonts/OFL-JetBrainsMono.txt).\n')
+
+
+def neon():
+    bitmap_font('Inter-Thin.otf', 120, 'NEON', 'neonfont.h',
+                '// Neonschrift: Inter Thin, zu gleich dicken Röhren verbreitert. Copyright 2016 The Inter\n'
+                '// Project Authors, SIL Open Font License 1.1 (tools/fonts/OFL-Inter.txt).\n', stroke=2)
 
 
 if __name__ == '__main__':
     matrix()
     flap()
+    crt()
+    neon()

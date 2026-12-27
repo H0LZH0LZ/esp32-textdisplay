@@ -35,12 +35,13 @@ Danach kann das Handy wieder mit dem gewohnten WLAN verbunden werden.
 Weiter unten auf der Seite lässt sich Folgendes einstellen. Jede Änderung
 ist sofort auf dem Display zu sehen, gespeichert wird automatisch.
 
-- **Stil:** Klappen, VFD, LED, LCD oder Punktmatrix. Beim Wechsel werden die typischen Farben
-  vorgeschlagen; sie lassen sich danach frei ändern.
+- **Stil:** Neon, Klappen, Röhrenmonitor, VFD, LED, LCD oder Punktmatrix.
 - **Eingeschaltete Stile:** Häkchen weg, und der Stil fehlt in der Auswahl und beim Wechsel mit der
   BOOT-Taste. Mindestens einer bleibt an.
-- **Farben:** Leuchtfarbe und Hintergrund
-- **Unbeleuchtete Segmente:** Sie haben immer die Leuchtfarbe, nur sehr dunkel. Einstellbar ist
+- **Primärfarbe:** was leuchtet (Segmente, Punkte, Röhren, Schrift), bei den Klappen die Klappen.
+- **Sekundärfarbe:** der Hintergrund, bei Neon die Wand, bei den Klappen die Schrift. „Automatisch“
+  passt sie der Primärfarbe an. Beide Farben: eine von acht oder eine eigene; jeder Stil merkt sich seine.
+- **Unbeleuchtete Segmente:** Sie haben immer die Primärfarbe, nur sehr dunkel. Einstellbar ist
   ihre Helligkeit (0 = ganz ausblenden).
 - **Zeilen:** eine oder zwei Zeilen, beide gleich groß. Bei zwei Zeilen hat jede Zeile ein eigenes
   Textfeld (**Zeile 1**, **Zeile 2**); eine zu lange Zeile läuft für sich als Lauftext durch.
@@ -78,7 +79,7 @@ Funktionen:
 
 | Drücken | Was passiert |
 |---|---|
-| **einmal kurz** | Nächster eingeschalteter Stil: Klappen, VFD, LED, LCD, Punktmatrix, dann wieder Klappen. |
+| **einmal kurz** | Nächster eingeschalteter Stil: Neon, Klappen, Röhrenmonitor, VFD, LED, LCD, Punktmatrix, dann wieder Neon. |
 | **1 Sekunde halten** | Beim Loslassen dreht sich die Schrift um 180°, falls sie auf dem Kopf steht. |
 | **zweimal schnell** | WLAN-Name und Adresse (und ggf. das Passwort) laufen über das Display. |
 | **5 Sekunden halten** | Das WLAN-Passwort wird gelöscht, das WLAN `Textdisplay` ist wieder ohne Passwort. In den letzten 3 Sekunden zählt das Display 3 – 2 – 1 herunter. Wer vorher loslässt, bricht ab. Text und andere Einstellungen bleiben erhalten. |

@@ -1,6 +1,7 @@
 // ERZEUGT von tools/make_fonts.py, nicht von Hand ändern.
 // Schrift: Barlow Condensed SemiBold, Copyright 2017 The Barlow Project Authors,
-// SIL Open Font License 1.1 (tools/fonts/OFL.txt). 4 Bit je Punkt, zwei Punkte je Byte.
+// SIL Open Font License 1.1 (tools/fonts/OFL.txt).
+// 4 Bit je Punkt, zwei Punkte je Byte.
 #pragma once
 #include <Arduino.h>
 

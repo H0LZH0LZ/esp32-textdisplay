@@ -21,7 +21,7 @@
 #include "webpage.h"
 #include "font.h"      // Raleway (verkleinert) fuer die Einstellungsseite, auch ohne Internet
 
-#define FIRMWARE_VERSION "1.3.0"
+#define FIRMWARE_VERSION "1.4.0"
 // Grundversion, die letzte Stelle zählt der Bau selbst hoch: tools/version.py
 #ifdef BUILD_VERSION
 #define VERSION_TEXT_(x) #x
@@ -39,13 +39,18 @@
 #define STR(x) STR_(x)
 #define CHARS_MAX_STR STR(CHARS_MAX)
 
+// Stile; die Nummern sind gespeichert, neue Stile kommen ans Ende
+enum { ST_LED, ST_VFD, ST_LCD, ST_MATRIX, ST_FLAP, ST_NEON, ST_CRT, ST_COUNT };
+
 struct Config {
   String text = DEFAULT_TEXT;  // Text (zweizeilig: obere Zeile)
   String text2;                // zweizeilig: Text der unteren Zeile
-  int style = 3;               // Stil: 0 LED, 1 VFD, 2 LCD, 3 Punktmatrix, 4 Klappen
+  int style = 3;               // Stil: 0 LED, 1 VFD, 2 LCD, 3 Punktmatrix, 4 Klappen, 5 Neon, 6 Roehrenmonitor
   int styles = 8;              // eingeschaltete Stile, ein Bit je Stil (Bit wie style), anfangs nur Punktmatrix; BOOT wechselt nur zwischen ihnen
-  uint32_t on = 0xFFA61A;      // Leuchtfarbe (Bernstein wie bei der Punktmatrix)
-  uint32_t bg = 0x060606;      // Hintergrund
+  // Farben je Stil (Index wie ST_...), wie bei der Retro-Uhr. Primaer: was leuchtet bzw. die Klappen.
+  // Sekundaer: Hintergrund bzw. bei den Klappen die Schrift; -1 = automatisch passend zur Primaerfarbe
+  uint32_t c1[ST_COUNT] = {0xFF3010, 0x28E2C4, 0x1E2620, 0xFFA61A, 0x141416, 0xFF3CAA, 0x46FF78};
+  int32_t c2[ST_COUNT] = {-1, -1, -1, -1, -1, -1, -1};
   int ghost = 10;              // Helligkeit unbeleuchteter Segmente in % der Leuchtfarbe (0 = aus)
   int chars = 4;               // so viele Zeichen passen genau in eine Zeile (3 bis CHARS_MAX)
   int rows = 1;                // 1 oder 2 Zeilen, beide gleich gross
@@ -70,15 +75,13 @@ static Display lcd;
 static Seg16Renderer seg;
 static MatrixRenderer mat;
 static FlapRenderer flap;
-enum { ST_LED, ST_VFD, ST_LCD, ST_MATRIX, ST_FLAP, ST_COUNT };
-static const char *const STYLE_KEYS[ST_COUNT] = {"led", "vfd", "lcd", "matrix", "flap"};
+static GlowRenderer glow;
+static const char *const STYLE_KEYS[ST_COUNT] = {"led", "vfd", "lcd", "matrix", "flap", "neon", "crt"};
 static inline bool segStyle() { return cfg.style <= ST_LCD; }
+static inline bool glowStyle() { return cfg.style == ST_NEON || cfg.style == ST_CRT; }
 
-// Stile in der Reihenfolge ihrer Geschichte (wie die Auswahl der Einstellungsseite) und ihre typischen Farben
-static const uint8_t STYLE_ORDER[ST_COUNT] = {ST_FLAP, ST_VFD, ST_LED, ST_LCD, ST_MATRIX};
-struct StylePreset { uint32_t on, bg; int ghost; };
-static const StylePreset STYLE_PRESET[ST_COUNT] = {    // Index wie ST_...
-  {0xFF3010, 0x000000, 6}, {0x28E2C4, 0x050809, 9}, {0x1E2620, 0xB4BCA8, 7}, {0xFFA61A, 0x060606, 10}, {0xF2F2EE, 0x0E1014, 14}};
+// Stile in der Reihenfolge ihrer Geschichte (wie die Auswahl der Einstellungsseite)
+static const uint8_t STYLE_ORDER[ST_COUNT] = {ST_NEON, ST_FLAP, ST_CRT, ST_VFD, ST_LED, ST_LCD, ST_MATRIX};
 
 // "flap,vfd,led" <-> Bits; unbekannte Namen zaehlen nicht
 static int parseStyles(const String &list) {
@@ -101,7 +104,7 @@ static String stylesList() {          // in der Reihenfolge der Geschichte
     if (cfg.styles >> STYLE_ORDER[i] & 1) { if (r.length()) r += ','; r += STYLE_KEYS[STYLE_ORDER[i]]; }
   return r;
 }
-// naechster eingeschalteter Stil nach dem aktuellen, mit seinen typischen Farben
+// naechster eingeschalteter Stil nach dem aktuellen (jeder Stil hat seine eigenen Farben)
 static void nextStyle() {
   int i = 0;
   while (i < ST_COUNT && STYLE_ORDER[i] != cfg.style) i++;
@@ -109,8 +112,6 @@ static void nextStyle() {
     int st = STYLE_ORDER[(i + n) % ST_COUNT];
     if (cfg.styles >> st & 1) { cfg.style = st; break; }
   }
-  const StylePreset &p = STYLE_PRESET[cfg.style];
-  cfg.on = p.on; cfg.bg = p.bg; cfg.ghost = p.ghost;
 }
 static WebServer server(80);
 static uint16_t fb[LCD_W * LCD_H];
@@ -132,8 +133,15 @@ static void loadConfig() {
   cfg.text2  = prefs.getString("text2", cfg.text2);
   cfg.style  = prefs.getInt("style", cfg.style);
   cfg.styles = prefs.getInt("styles", cfg.styles);
-  cfg.on     = prefs.getUInt("on", cfg.on);
-  cfg.bg     = prefs.getUInt("bg", cfg.bg);
+  for (int i = 0; i < ST_COUNT; i++) {
+    String k = STYLE_KEYS[i];
+    cfg.c1[i] = prefs.getUInt(("c1" + k).c_str(), cfg.c1[i]);
+    cfg.c2[i] = prefs.getInt(("c2" + k).c_str(), cfg.c2[i]);
+  }
+  if (prefs.isKey("on") && !prefs.isKey(("c1" + String(STYLE_KEYS[cfg.style])).c_str())) {
+    cfg.c1[cfg.style] = prefs.getUInt("on", cfg.c1[cfg.style]);   // aeltere Version: eine Farbe fuer alle
+    cfg.c2[cfg.style] = (int32_t)prefs.getUInt("bg", 0);
+  }
   cfg.ghost  = prefs.getInt("ghostp", cfg.ghost);
   cfg.chars  = prefs.getInt("chars", cfg.chars);
   cfg.rows   = prefs.getInt("rows", cfg.rows);
@@ -157,8 +165,12 @@ static void saveConfig() {
   prefs.putString("text2", cfg.text2);
   prefs.putInt("style", cfg.style);
   prefs.putInt("styles", cfg.styles);
-  prefs.putUInt("on", cfg.on);
-  prefs.putUInt("bg", cfg.bg);
+  for (int i = 0; i < ST_COUNT; i++) {
+    String k = STYLE_KEYS[i];
+    prefs.putUInt(("c1" + k).c_str(), cfg.c1[i]);
+    prefs.putInt(("c2" + k).c_str(), cfg.c2[i]);
+  }
+  prefs.remove("on"); prefs.remove("bg");
   prefs.putInt("ghostp", cfg.ghost);
   prefs.putInt("chars", cfg.chars);
   prefs.putInt("rows", cfg.rows);
@@ -197,19 +209,49 @@ static String upperText(const String &s) {
 
 // Farbe der unbeleuchteten Segmente: Leuchtfarbe mit cfg.ghost Prozent Helligkeit
 // ueber dem Hintergrund (0 % = wie Hintergrund, also unsichtbar).
-static uint32_t ghostColor() {
+static uint32_t ghostColor(uint32_t on, uint32_t bg) {
   uint32_t r = 0;
   for (int sh = 0; sh <= 16; sh += 8) {
-    int b = (cfg.bg >> sh) & 0xFF, o = (cfg.on >> sh) & 0xFF;
+    int b = (bg >> sh) & 0xFF, o = (on >> sh) & 0xFF;
     r |= (uint32_t)(b + (o - b) * cfg.ghost / 100) << sh;
   }
   return r;
 }
 
+// Helligkeit, wie das Auge sie sieht (0..255)
+static int luma(uint32_t c) { return (77 * (int)(c >> 16 & 255) + 151 * (int)(c >> 8 & 255) + 28 * (int)(c & 255)) >> 8; }
+// c, notfalls heller oder dunkler, damit es sich um mindestens dist von back abhebt
+static uint32_t readable(uint32_t c, uint32_t back, int dist) {
+  uint32_t away = luma(back) > 127 ? 0x000000 : 0xFFFFFF;
+  for (int k = 0; k <= 16; k += 2) {
+    uint32_t m = mix888(c, away, k);
+    if (abs(luma(m) - luma(back)) >= dist) return m;
+  }
+  return away;
+}
+// Sekundaerfarbe "automatisch": was zum Stil und zur Primaerfarbe passt
+static uint32_t autoSecond(int st, uint32_t p) {
+  switch (st) {
+    case ST_LED:    return 0x000000;
+    case ST_VFD:    return 0x050809;
+    case ST_LCD:    return luma(p) < 128 ? 0xB4BCA8 : 0x0C100E;     // dunkle Segmente: heller Grund
+    case ST_MATRIX: return luma(p) < 60 ? 0xB4BCA8 : 0x060606;
+    case ST_FLAP:   return luma(p) > 125 ? 0x1A1918 : 0xF4F4F0;     // Schrift: schwarz auf hellen Klappen
+    case ST_NEON:   return 0x1C1418;
+    default:        return mix888(0, p, 1);                         // Roehrenmonitor: dunkel in der Schriftfarbe
+  }
+}
+// Primaer- und Sekundaerfarbe des Stils st, automatisch aufgeloest
+static void styleColors(int st, uint32_t &c1, uint32_t &c2) {
+  c1 = cfg.c1[st];
+  c2 = cfg.c2[st] < 0 ? autoSecond(st, c1) : (uint32_t)cfg.c2[st];
+}
+static String hexColor(uint32_t c) { char b[8]; snprintf(b, sizeof b, "#%06X", (unsigned)(c & 0xFFFFFF)); return b; }
+
 static void clampConfig() {
   cfg.text = upperText(cfg.text);
   cfg.text2 = upperText(cfg.text2);
-  cfg.style  = constrain(cfg.style, 0, 4);
+  cfg.style  = constrain(cfg.style, 0, ST_COUNT - 1);
   cfg.styles &= (1 << ST_COUNT) - 1;
   cfg.styles |= 1 << cfg.style;         // der gezeigte Stil ist immer eingeschaltet
   cfg.chars  = constrain(cfg.chars, 3, CHARS_MAX);
@@ -222,7 +264,10 @@ static void clampConfig() {
   cfg.gap    = constrain(cfg.gap, 0, 10);
   cfg.fade   = constrain(cfg.fade, 0, 500);
   cfg.ghost  = constrain(cfg.ghost, 0, 30);
-  cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
+  for (int i = 0; i < ST_COUNT; i++) {
+    cfg.c1[i] &= 0xFFFFFF;
+    if (cfg.c2[i] < 0) cfg.c2[i] = -1; else cfg.c2[i] &= 0xFFFFFF;
+  }
   if (cfg.text.length() > MAX_TEXT_LEN) cfg.text = cfg.text.substring(0, MAX_TEXT_LEN);
   if (cfg.text2.length() > MAX_TEXT_LEN) cfg.text2 = cfg.text2.substring(0, MAX_TEXT_LEN);
 }
@@ -231,7 +276,7 @@ static void clampConfig() {
 static int rowGapFor(int h) { return max(3, (int)lroundf(h * 0.18f)); }
 
 // Obere Kante von Zeile r (0 oder 1); einzeilig: vertikal mittig
-static int cellHeight() { return cfg.style == ST_FLAP ? flap.cellH : seg.cellH; }
+static int cellHeight() { return cfg.style == ST_FLAP ? flap.cellH : glowStyle() ? glow.cellH : seg.cellH; }
 static int rowY(int r) {
   int block = cfg.rows * cellHeight() + (cfg.rows - 1) * rowGapPx;
   return (LCD_H - block) / 2 + r * (cellHeight() + rowGapPx);
@@ -255,15 +300,16 @@ static void applyConfig(bool geometryChanged) {
   if (geometryChanged) {
     if (cfg.style == ST_MATRIX) {
       mat.build(LCD_W, LCD_H, cfg.chars, cfg.rows, min(100, 55 + cfg.thick * 5));   // Strichstaerke = Punktgroesse
-    } else if (cfg.style == ST_FLAP) {
-      // groesste Klappe, bei der alle Zeichen und Zeilen passen
+    } else if (cfg.style == ST_FLAP || glowStyle()) {
+      // groesste Klappe bzw. groesstes Zeichenfeld, bei dem alle Zeichen und Zeilen passen
       int h = LCD_H - 8;
       for (; h > 12; h--) {
         int w = h * cfg.width / 100, sp = max(2, (int)lroundf(h * 0.06f));
         bool fitsH = cfg.rows * h + (cfg.rows - 1) * rowGapFor(h) <= LCD_H - 8;
         if (fitsH && cfg.chars * w + (cfg.chars - 1) * sp <= LCD_W - 2) break;
       }
-      flap.build(h, h * cfg.width / 100, max(2, (int)lroundf(h * 0.06f)));
+      if (cfg.style == ST_FLAP) flap.build(h, h * cfg.width / 100, max(2, (int)lroundf(h * 0.06f)));
+      else glow.build(cfg.style == ST_NEON ? GLOW_NEON : GLOW_CRT, LCD_W, LCD_H, h, h * cfg.width / 100, max(2, (int)lroundf(h * 0.06f)));
       rowGapPx = cfg.rows > 1 ? rowGapFor(h) : 0;
     } else {
       // groesste Zeichenhoehe, bei der die breiteste Zeile und alle Zeilen aufs Display passen
@@ -281,9 +327,18 @@ static void applyConfig(bool geometryChanged) {
       rowGapPx = cfg.rows > 1 ? rowGapFor((int)g.h) : 0;
     }
   }
-  if (cfg.style == ST_MATRIX) mat.setColors(cfg.on, ghostColor(), cfg.bg);
-  else if (cfg.style == ST_FLAP) flap.setColors(cfg.on, ghostColor(), cfg.bg);
-  else seg.setColors(cfg.on, ghostColor(), cfg.bg);
+  uint32_t c1, c2;
+  styleColors(cfg.style, c1, c2);
+  if (cfg.style == ST_MATRIX) mat.setColors(c1, ghostColor(c1, c2), c2);
+  else if (cfg.style == ST_FLAP) {
+    // Klappen: Primaerfarbe = Klappen (nicht zu dunkel, sonst verschwinden sie), Sekundaerfarbe = Schrift
+    uint32_t card = c1;
+    for (int k = 1; luma(card) < 40 && k <= 16; k++) card = mix888(c1, 0xFFFFFF, k);
+    uint32_t ink = cfg.c2[ST_FLAP] < 0 ? autoSecond(ST_FLAP, card) : readable(c2, card, 75);
+    flap.setColors(ink, card, 0x0E1014);
+  }
+  else if (glowStyle()) glow.setColors(c1, c2);
+  else seg.setColors(c1, ghostColor(c1, c2), c2);
   lcd.setOrientation(cfg.flip);
   lcd.setBacklight((uint8_t)(cfg.bright * 255 / 100));
   String r0 = rowText[0], r1 = rowText[1];
@@ -327,20 +382,24 @@ static void drawRowMatrix(const String &txt, int r) {
     for (int i = 0; i < n; i++) mat.putChar(c0 + k * Lc + i * 6, top, txt[i]);
 }
 
-// Ein Zeichen in Segmenten oder auf einer Klappe, zwischen from und to ueberblendet (mix 0..16)
+// Ein Zeichen in Segmenten, auf einer Klappe oder leuchtend, zwischen from und to ueberblendet (mix 0..16)
 static void drawCell(int x, int y, char from, char to, int mix) {
   if (cfg.style == ST_FLAP) flap.drawCharFade(fb, LCD_W, LCD_H, x, y, from, to, mix);
+  else if (glowStyle()) glow.drawCharFade(x, y, from, to, mix);
   else seg.drawCharFade(fb, LCD_W, LCD_H, x, y, segPattern(from), segPattern(to), mix);
 }
-static int cellAdvance() { return cfg.style == ST_FLAP ? flap.advance : seg.advance; }
-static int cellsWidth(int n) { return cfg.style == ST_FLAP ? flap.textWidth(n) : seg.textWidth(n); }
+static int cellAdvance() { return cfg.style == ST_FLAP ? flap.advance : glowStyle() ? glow.advance : seg.advance; }
+static int cellsWidth(int n) { return cfg.style == ST_FLAP ? flap.textWidth(n) : glowStyle() ? glow.textWidth(n) : seg.textWidth(n); }
 
-static void drawRow(const String &txt, int y0) {
+// cursor: Roehrenmonitor, letzte Zeile: blinkender Strich hinter dem Text, wenn er Platz hat
+static void drawRow(const String &txt, int y0, bool cursor = false) {
   int n = txt.length();
   int chars = cfg.chars;
   if (n <= chars) {
-    int x = (LCD_W - cellsWidth(n)) / 2;
+    bool cur = cursor && cfg.style == ST_CRT && n < chars;
+    int x = (LCD_W - cellsWidth(n + (cur ? 1 : 0))) / 2;
     for (int i = 0; i < n; i++) drawCell(x + i * cellAdvance(), y0, txt[i], txt[i], 16);
+    if (cur && millis() / 530 % 2 == 0) drawCell(x + n * cellAdvance(), y0, '_', '_', 16);
     return;
   }
   int L = n + cfg.gap;                                       // Text + Leerstellen
@@ -371,10 +430,12 @@ static void renderFrame(float dt) {
                     : (noText() ? hint : shownText);
   if (overlayUntil && millis() >= overlayUntil) { overlayUntil = 0; scrollPos = 0; }
 
-  uint16_t bg = cfg.style == ST_MATRIX ? mat.background() : cfg.style == ST_FLAP ? flap.background() : seg.background();
+  uint16_t bg = cfg.style == ST_MATRIX ? mat.background() : cfg.style == ST_FLAP ? flap.background()
+              : glowStyle() ? glow.background() : seg.background();
   for (int i = 0; i < LCD_W * LCD_H; i++) fb[i] = bg;
   bool matrix = cfg.style == ST_MATRIX;
   if (matrix) mat.clear();
+  if (glowStyle()) glow.clear();
 
   if (countdownSec > 0) {                   // Reset-Countdown: nur die Ziffer, zentriert
     if (matrix) {
@@ -383,6 +444,7 @@ static void renderFrame(float dt) {
     } else {
       drawCell((LCD_W - cellsWidth(1)) / 2, (LCD_H - cellHeight()) / 2, '0' + countdownSec, '0' + countdownSec, 16);
       if (cfg.style == ST_VFD) seg.vfdFinish(fb, LCD_W, LCD_H);
+      if (glowStyle()) glow.finish(fb);
     }
     lcd.push(fb);
     return;
@@ -394,7 +456,7 @@ static void renderFrame(float dt) {
   // Zeile r (zweizeilig) bzw. die einzige Zeile (r = -1)
   auto row = [&](const String &t, int r) {
     if (matrix) drawRowMatrix(t, r < 0 ? 0 : r);
-    else drawRow(t, r < 0 ? (LCD_H - cellHeight()) / 2 : rowY(r));
+    else drawRow(t, r < 0 ? (LCD_H - cellHeight()) / 2 : rowY(r), r < 0 || r == cfg.rows - 1);
   };
   if (cfg.rows > 1 && !special) {
     for (int r = 0; r < 2; r++) row(rowText[r], r);         // jede Zeile fuer sich, ggf. Lauftext
@@ -406,6 +468,7 @@ static void renderFrame(float dt) {
   }
   if (matrix) mat.paint(fb, LCD_W, LCD_H);
   if (cfg.style == ST_VFD) seg.vfdFinish(fb, LCD_W, LCD_H);
+  if (glowStyle()) glow.finish(fb);
   lcd.push(fb);
 }
 
@@ -488,7 +551,10 @@ static void handleGetConfig() {
   j += "\"text\":\"" + jsonEscape(cfg.text) + "\",\"text2\":\"" + jsonEscape(cfg.text2) + "\",";
   j += "\"style\":\"" + String(STYLE_KEYS[cfg.style]) + "\",";
   j += "\"styles\":\"" + stylesList() + "\",";
-  j += "\"on\":" + String(cfg.on) + ",\"bg\":" + String(cfg.bg) + ",";
+  uint32_t c1, c2;
+  styleColors(cfg.style, c1, c2);
+  j += "\"c1\":\"" + hexColor(cfg.c1[cfg.style]) + "\",\"c2\":\"" + (cfg.c2[cfg.style] < 0 ? String("auto") : hexColor(cfg.c2[cfg.style])) + "\",";
+  j += "\"on\":" + String(c1) + ",\"bg\":" + String(c2) + ",";
   j += "\"ghost\":" + String(cfg.ghost) + ",";
   j += "\"chars\":" + String(cfg.chars) + ",\"charsmax\":" + String(CHARS_MAX) + ",\"rows\":" + String(cfg.rows) + ",";
   j += "\"width\":" + String(cfg.width) + ",";
@@ -515,8 +581,11 @@ static void handlePostConfig() {
   }
   if (server.hasArg("text"))   cfg.text = server.arg("text");
   if (server.hasArg("text2"))  cfg.text2 = server.arg("text2");
-  if (server.hasArg("on"))     cfg.on = parseColor(server.arg("on"));
-  if (server.hasArg("bg"))     cfg.bg = parseColor(server.arg("bg"));
+  // Farben des (ggf. eben gewaehlten) Stils; on/bg wie in aelteren Versionen
+  String a1 = server.hasArg("c1") ? server.arg("c1") : server.arg("on");
+  String a2 = server.hasArg("c2") ? server.arg("c2") : server.arg("bg");
+  if (a1.length()) cfg.c1[cfg.style] = parseColor(a1);
+  if (a2.length()) cfg.c2[cfg.style] = a2 == "auto" ? -1 : (int32_t)parseColor(a2);
   if (server.hasArg("ghost"))  cfg.ghost = server.arg("ghost").toInt();
   if (server.hasArg("chars"))  cfg.chars = server.arg("chars").toInt();
   if (server.hasArg("rows"))   cfg.rows = server.arg("rows").toInt();
@@ -693,10 +762,10 @@ static void printHelp() {
     "Commands start with / :\n"
     "  /text <text>          set a text that itself starts with / (two rows: upper row)\n"
     "  /text2 <text>         text of the lower row (with /rows 2)\n"
-    "  /style <name>         flap (split-flap), vfd, led, lcd or matrix (dot matrix)\n"
+    "  /style <name>         neon, flap (split-flap), crt (monitor), vfd, led, lcd or matrix (dot matrix)\n"
     "  /styles <list>        switched-on styles, e.g. /styles flap,vfd,led (BOOT only cycles these)\n"
-    "  /color <RRGGBB>       segment color (e.g. /color 2060FF)\n"
-    "  /background <RRGGBB>  background color\n"
+    "  /color <RRGGBB>       primary color of the style (e.g. /color 2060FF)\n"
+    "  /background <RRGGBB>  secondary color of the style, auto = automatic\n"
     "  /ghost <0-30>         brightness of unlit segments in % (0 = off)\n"
     "  /chars <3-" CHARS_MAX_STR ">         characters per row\n"
     "  /rows <1|2>           one or two rows\n"
@@ -721,10 +790,10 @@ static void printHelp() {
     "Befehle beginnen mit / :\n"
     "  /text <Text>          Text setzen, der selbst mit / beginnt (zweizeilig: obere Zeile)\n"
     "  /text2 <Text>         Text der unteren Zeile (bei /rows 2)\n"
-    "  /style <Name>         flap (Klappen), vfd, led, lcd oder matrix (Punktmatrix)\n"
+    "  /style <Name>         neon, flap (Klappen), crt (Monitor), vfd, led, lcd oder matrix (Punktmatrix)\n"
     "  /styles <Liste>       eingeschaltete Stile, z. B. /styles flap,vfd,led (BOOT wechselt nur zwischen ihnen)\n"
-    "  /color <RRGGBB>       Leuchtfarbe (z.B. /color 2060FF)\n"
-    "  /background <RRGGBB>  Hintergrundfarbe\n"
+    "  /color <RRGGBB>       Primaerfarbe des Stils (z.B. /color 2060FF)\n"
+    "  /background <RRGGBB>  Sekundaerfarbe des Stils, auto = automatisch\n"
     "  /ghost <0-30>         Helligkeit unbeleuchteter Segmente in % (0 = aus)\n"
     "  /chars <3-" CHARS_MAX_STR ">         Zeichen je Zeile\n"
     "  /rows <1|2>           ein- oder zweizeilig\n"
@@ -751,7 +820,8 @@ static void printInfo() {
   Serial.printf("Board: %s\n", BOARD_NAME);
   Serial.printf(L("Stil: %s (eingeschaltet: %s), Text: %s\n", "Style: %s (switched on: %s), text: %s\n"), STYLE_KEYS[cfg.style], stylesList().c_str(), cfg.text.c_str());
   if (cfg.rows > 1) Serial.printf(L("Text Zeile 2: %s\n", "Text row 2: %s\n"), cfg.text2.c_str());
-  Serial.printf(L("Farbe %06X, Hintergrund %06X, unbeleuchtet %d%%\n", "Color %06X, background %06X, unlit %d%%\n"), (unsigned)cfg.on, (unsigned)cfg.bg, cfg.ghost);
+  Serial.printf(L("Primaerfarbe %06X, Sekundaerfarbe %s, unbeleuchtet %d%%\n", "Primary color %06X, secondary color %s, unlit %d%%\n"), (unsigned)cfg.c1[cfg.style],
+                cfg.c2[cfg.style] < 0 ? L("automatisch", "automatic") : hexColor(cfg.c2[cfg.style]).c_str(), cfg.ghost);
   Serial.printf(L("Zeilen %d, Zeichen je Zeile %d (max. %d), Breite %d%%, Staerke %d%%, Schraeg %d%%, Hell %d%%\n",
                   "Rows %d, characters per row %d (max. %d), width %d%%, thickness %d%%, slant %d%%, brightness %d%%\n"),
                 cfg.rows, cfg.chars, CHARS_MAX, cfg.width, cfg.thick, cfg.slant, cfg.bright);
@@ -809,18 +879,18 @@ static void handleCommand(String line) {
   else if (cmd == "style" && !none) {
     int st = -1;
     for (int i = 0; i < ST_COUNT; i++) if (arg == STYLE_KEYS[i]) st = i;
-    if (st < 0) { Serial.println(L("Fehler: /style flap|vfd|led|lcd|matrix", "Error: /style flap|vfd|led|lcd|matrix")); return; }
+    if (st < 0) { Serial.println(L("Fehler: /style neon|flap|crt|vfd|led|lcd|matrix", "Error: /style neon|flap|crt|vfd|led|lcd|matrix")); return; }
     cfg.style = st; cfg.styles |= 1 << st; geo = true;
   }
   else if (cmd == "styles" && !none) {
     int m = parseStyles(arg);
-    if (!m) { Serial.println(L("Fehler: /styles flap,vfd,led,lcd,matrix (mindestens einer)", "Error: /styles flap,vfd,led,lcd,matrix (at least one)")); return; }
+    if (!m) { Serial.println(L("Fehler: /styles neon,flap,crt,vfd,led,lcd,matrix (mindestens einer)", "Error: /styles neon,flap,crt,vfd,led,lcd,matrix (at least one)")); return; }
     cfg.styles = m;
     if (!(m >> cfg.style & 1)) nextStyle();
     geo = true;
   }
-  else if (cmd == "color" && col) cfg.on = parseColor(arg);
-  else if (cmd == "background" && col) cfg.bg = parseColor(arg);
+  else if (cmd == "color" && col) cfg.c1[cfg.style] = parseColor(arg);
+  else if (cmd == "background" && (col || arg == "auto")) cfg.c2[cfg.style] = arg == "auto" ? -1 : (int32_t)parseColor(arg);
   else if (cmd == "ghost" && num) cfg.ghost = arg.toInt();
   else if (cmd == "chars" && num) { cfg.chars = arg.toInt(); geo = true; }
   else if (cmd == "rows" && num) { cfg.rows = arg.toInt(); geo = true; }

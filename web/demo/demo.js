@@ -13,7 +13,8 @@
   // ------------------------------------------------------------ Schrift (seg16.h)
   const S_DP = 1 << 16, SEG_COUNT = 17;
   const SEG_LED = 0, SEG_VFD = 1, SEG_LCD = 2;
-  const ST_LED = 0, ST_VFD = 1, ST_LCD = 2, ST_MATRIX = 3, ST_FLAP = 4, STYLE_KEYS = ['led', 'vfd', 'lcd', 'matrix', 'flap'];
+  const ST_LED = 0, ST_VFD = 1, ST_LCD = 2, ST_MATRIX = 3, ST_FLAP = 4, ST_NEON = 5, ST_CRT = 6, ST_COUNT = 7,
+    STYLE_KEYS = ['led', 'vfd', 'lcd', 'matrix', 'flap', 'neon', 'crt'];
   function segPattern(c) {
     let k = c.charCodeAt(0);
     if (k >= 97 && k <= 122) k -= 32;
@@ -343,8 +344,12 @@
   }
 
   // ------------------------------------------------------------ Klappanzeige (styles.h)
-  const FLAP = { cap: D.flap.cap, bits: Uint8Array.from(atob(D.flap.bits), c => c.charCodeAt(0)), glyphs: {} };
-  for (const g of D.flap.glyphs) FLAP.glyphs[g[0]] = { w: g[1], h: g[2], x: g[3], y: g[4], offset: g[5] };
+  function bitmapFont(d) {
+    const f = { cap: d.cap, bits: Uint8Array.from(atob(d.bits), c => c.charCodeAt(0)), glyphs: {} };
+    for (const g of d.glyphs) f.glyphs[g[0]] = { w: g[1], h: g[2], x: g[3], y: g[4], offset: g[5] };
+    return f;
+  }
+  const FLAP = bitmapFont(D.flap), CRT = bitmapFont(D.crt), NEON = bitmapFont(D.neon);
   class Flap {
     constructor() { this.cellW = 0; this.cellH = 0; this.advance = 0; this.bg = 0; this.fugeCol = 0; this.lut = []; this.edge = []; }
     build(h, w, sp) {
@@ -438,6 +443,137 @@
     }
   }
 
+  // ------------------------------------------------------------ Neon und Röhrenmonitor (styles.h, GlowRenderer)
+  const GLOW_NEON = 0, GLOW_CRT = 1;
+  class Glow {
+    constructor() { this.cellW = 0; this.cellH = 0; this.advance = 0; this.bg = 0; this.ink = null; }
+    build(m, fbW, fbH, h, w, sp) {
+      this.mode = m; this.W = fbW; this.H = fbH;
+      this.cellH = h; this.cellW = w; this.advance = w + sp;
+      this.font = m === GLOW_NEON ? NEON : CRT;
+      this.cap = f32(h * f32(0.7));
+      this.scale = f32(this.font.cap / this.cap);
+      this.ss = Math.max(2, Math.min(4, Math.ceil(this.scale)));
+      this.r = Math.max(1, Math.round(f32(this.cap * f32(m === GLOW_NEON ? 0.12 : 0.05))));
+      this.ink = new Uint8Array(fbW * fbH); this.tmp = new Uint8Array(fbW * fbH); this.glow = new Uint8Array(fbW * fbH);
+      this.sum = -1;
+      this.rowK = new Uint16Array(fbH); this.colK = new Uint16Array(fbW);
+      const cy = (fbH - 1) ** 3, cx = (fbW - 1) ** 3;
+      for (let y = 0; y < fbH; y++) {
+        const d = Math.abs(2 * y - (fbH - 1)), k = 256 - Math.trunc(80 * d * d * d / cy);
+        this.rowK[y] = y % 3 === 2 ? Math.trunc(k * 13 / 16) : k;
+      }
+      for (let x = 0; x < fbW; x++) { const d = Math.abs(2 * x - (fbW - 1)); this.colK[x] = 256 - Math.trunc(80 * d * d * d / cx); }
+      this.brickH = Math.max(5, Math.trunc(fbH / 12)); this.brickW = Math.trunc(this.brickH * 5 / 2);
+    }
+    textWidth(n) { return n > 0 ? n * this.cellW + (n - 1) * (this.advance - this.cellW) : 0; }
+    setColors(on, bg) {
+      this.on = on; this.bgc = bg;
+      this.core = mix888(on, 0xFFFFFF, this.mode === GLOW_NEON ? 7 : 4);
+      this.mortar = mix888(bg, 0, 8);
+      this.bg = blend565(bg, bg, 0);
+    }
+    clear() { if (this.ink) this.ink.fill(0); }
+    glyph(c) {
+      let k = c.charCodeAt(0);
+      if (k >= 97 && k <= 122) k -= 32;
+      const g = this.font.glyphs[k];
+      return g && g.w ? g : null;
+    }
+    coverage(g, x, y) {
+      const capTop = f32(f32(this.cellH - this.cap) / 2), sc = this.scale;
+      const bx = f32(f32(f32(x - f32(this.cellW / 2)) * sc) - g.x), by = f32(f32(f32(y - capTop) * sc) - g.y);
+      if (by + sc < 0 || by >= g.h || bx + sc < 0 || bx >= g.w) return 0;
+      let sum = 0;
+      const n = this.ss, rowBytes = (g.w + 1) >> 1, bits = this.font.bits;
+      for (let j = 0; j < n; j++) {
+        const yy = Math.floor(f32(by + f32(f32((j + 0.5) * sc) / n)));
+        if (yy < 0 || yy >= g.h) continue;
+        const o = g.offset + yy * rowBytes;
+        for (let i = 0; i < n; i++) {
+          const xx = Math.floor(f32(bx + f32(f32((i + 0.5) * sc) / n)));
+          if (xx < 0 || xx >= g.w) continue;
+          const b = bits[o + (xx >> 1)];
+          sum += (xx & 1) ? (b & 15) : (b >> 4);
+        }
+      }
+      return Math.min(16, Math.trunc(sum * 16 / (15 * n * n)));
+    }
+    drawCharFade(x0, y0, from, to, mix) {
+      if (!this.ink) return;
+      const gf = this.glyph(from), gt = this.glyph(to);
+      mix = Math.max(0, Math.min(16, mix));
+      const mx = Math.trunc(this.cellW / 3), my = Math.trunc(this.cellH / 6), W = this.W;
+      for (let y = -my; y < this.cellH + my; y++) {
+        const fy = y0 + y;
+        if (fy < 0 || fy >= this.H) continue;
+        for (let x = -mx; x < this.cellW + mx; x++) {
+          const fx = x0 + x;
+          if (fx < 0 || fx >= W) continue;
+          const a = gf && mix < 16 ? this.coverage(gf, x, y) : 0;
+          const b = gt && mix > 0 ? this.coverage(gt, x, y) : 0;
+          const v = Math.min(255, a * (16 - mix) + b * mix);
+          if (v > this.ink[fy * W + fx]) this.ink[fy * W + fx] = v;
+        }
+      }
+    }
+    boxH(src, dst) {
+      const r = this.r, n = 2 * r + 1, W = this.W;
+      for (let y = 0; y < this.H; y++) {
+        const o = y * W;
+        let acc = 0;
+        for (let x = 0; x < r && x < W; x++) acc += src[o + x];
+        for (let x = 0; x < W; x++) {
+          if (x + r < W) acc += src[o + x + r];
+          dst[o + x] = Math.trunc(acc / n);
+          if (x - r >= 0) acc -= src[o + x - r];
+        }
+      }
+    }
+    boxV(src, dst) {
+      const r = this.r, n = 2 * r + 1, W = this.W, H = this.H;
+      for (let x = 0; x < W; x++) {
+        let acc = 0;
+        for (let y = 0; y < r && y < H; y++) acc += src[y * W + x];
+        for (let y = 0; y < H; y++) {
+          if (y + r < H) acc += src[(y + r) * W + x];
+          dst[y * W + x] = Math.trunc(acc / n);
+          if (y - r >= 0) acc -= src[(y - r) * W + x];
+        }
+      }
+    }
+    // fb: RGB565 ohne Byte-Tausch (anders als in der Firmware)
+    finish(fb) {
+      if (!this.ink) return;
+      const W = this.W, H = this.H, N = W * H, ink = this.ink, glow = this.glow;
+      let s = 0;
+      for (let i = 0; i < N; i++) s = (Math.imul(s, 31) + ink[i]) >>> 0;
+      if (s !== this.sum) {
+        this.sum = s;
+        this.boxH(ink, this.tmp); this.boxV(this.tmp, glow);
+        this.boxH(glow, this.tmp); this.boxV(this.tmp, glow);
+      }
+      const neon = this.mode === GLOW_NEON, gain = neon ? 56 : 40;
+      const oR = this.on >> 16 & 255, oG = this.on >> 8 & 255, oB = this.on & 255;
+      const cR = this.core >> 16 & 255, cG = this.core >> 8 & 255, cB = this.core & 255;
+      for (let y = 0; y < H; y++) {
+        const mrow = y % this.brickH === 0, shift = (Math.trunc(y / this.brickH) & 1) * Math.trunc(this.brickW / 2);
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const base = neon && (mrow || (x + shift) % this.brickW === 0) ? this.mortar : this.bgc;
+          const g = Math.min(255, Math.trunc(glow[i] * gain / 16));
+          let r = Math.min(255, (base >> 16 & 255) + (oR * g >> 8));
+          let gg = Math.min(255, (base >> 8 & 255) + (oG * g >> 8));
+          let b = Math.min(255, (base & 255) + (oB * g >> 8));
+          const v = ink[i];
+          if (v) { r += Math.trunc((cR - r) * v / 255); gg += Math.trunc((cG - gg) * v / 255); b += Math.trunc((cB - b) * v / 255); }
+          if (!neon) { const k = this.rowK[y] * this.colK[x] >> 8; r = r * k >> 8; gg = gg * k >> 8; b = b * k >> 8; }
+          fb[i] = ((r & 0xF8) << 8) | ((gg & 0xFC) << 3) | (b >> 3);
+        }
+      }
+    }
+  }
+
   // ------------------------------------------------------------ Gerätezustand (Textdisplay.ino)
   const BOARDS = D.boards;
   // ?vorschau: Die Übersichtsseite zeigt die Demo im Auslieferungszustand, eigene gespeicherte Werte bleiben unberührt
@@ -447,8 +583,9 @@
   const wish = /[?&]board=(\w+)/.exec(location.search);     // ?board=s3: nur für diesen Aufruf, z. B. auf der Übersichtsseite
   if (wish && BOARDS[wish[1]]) boardKey = wish[1];
   let LCD_W, LCD_H, fb, img, cv, cx2d;
-  const seg = new Seg16(), mat = new Matrix(), flap = new Flap();
+  const seg = new Seg16(), mat = new Matrix(), flap = new Flap(), glow = new Glow();
   const segStyle = () => cfg.style <= ST_LCD;
+  const glowStyle = () => cfg.style === ST_NEON || cfg.style === ST_CRT;
   const toShown = s => toDisplayText(s, !segStyle());
   let cfg = loadSaved();
   let rowText = ['', ''], rowGapPx = 0, scrollPos = 0;
@@ -477,21 +614,43 @@
   function clampConfig() {
     cfg.text = upperText(cfg.text); cfg.text2 = upperText(cfg.text2);
     for (const k in D.ranges) { const [lo, hi] = rng(k); cfg[k] = constrain(cfg[k] | 0, lo, hi); }
-    cfg.on &= 0xFFFFFF; cfg.bg &= 0xFFFFFF;
-    cfg.styles = (cfg.styles === undefined ? D.defaults.styles : cfg.styles | 0) & 31;
-    cfg.styles |= 1 << constrain(cfg.style | 0, 0, 4);
+    for (const k of ['c1', 'c2']) if (!Array.isArray(cfg[k]) || cfg[k].length !== ST_COUNT) cfg[k] = D.defaults[k].slice();
+    for (let i = 0; i < ST_COUNT; i++) { cfg.c1[i] = (cfg.c1[i] | 0) & 0xFFFFFF; cfg.c2[i] = cfg.c2[i] < 0 ? -1 : (cfg.c2[i] | 0) & 0xFFFFFF; }
+    delete cfg.on; delete cfg.bg;
+    cfg.styles = (cfg.styles === undefined ? D.defaults.styles : cfg.styles | 0) & ((1 << ST_COUNT) - 1);
+    cfg.styles |= 1 << constrain(cfg.style | 0, 0, ST_COUNT - 1);
     cfg.text = limitBytes(cfg.text, D.maxLen); cfg.text2 = limitBytes(cfg.text2, D.maxLen);
   }
-  function ghostColor() {
+  function ghostColor(on, bg) {
     let r = 0;
     for (let sh = 0; sh <= 16; sh += 8) {
-      const b = (cfg.bg >> sh) & 0xFF, o = (cfg.on >> sh) & 0xFF;
+      const b = (bg >> sh) & 0xFF, o = (on >> sh) & 0xFF;
       r |= (b + Math.trunc((o - b) * cfg.ghost / 100)) << sh;
     }
     return r >>> 0;
   }
+  // Primär- und Sekundärfarbe (luma, readable, autoSecond, styleColors der Firmware)
+  const luma = c => (77 * (c >> 16 & 255) + 151 * (c >> 8 & 255) + 28 * (c & 255)) >> 8;
+  function readable(c, back, dist) {
+    const away = luma(back) > 127 ? 0 : 0xFFFFFF;
+    for (let k = 0; k <= 16; k += 2) { const m = mix888(c, away, k); if (Math.abs(luma(m) - luma(back)) >= dist) return m; }
+    return away;
+  }
+  function autoSecond(st, p) {
+    switch (st) {
+      case ST_LED: return 0x000000;
+      case ST_VFD: return 0x050809;
+      case ST_LCD: return luma(p) < 128 ? 0xB4BCA8 : 0x0C100E;
+      case ST_MATRIX: return luma(p) < 60 ? 0xB4BCA8 : 0x060606;
+      case ST_FLAP: return luma(p) > 125 ? 0x1A1918 : 0xF4F4F0;
+      case ST_NEON: return 0x1C1418;
+      default: return mix888(0, p, 1);
+    }
+  }
+  const styleColors = st => [cfg.c1[st], cfg.c2[st] < 0 ? autoSecond(st, cfg.c1[st]) : cfg.c2[st]];
+  const hexColor = c => '#' + (c & 0xFFFFFF).toString(16).toUpperCase().padStart(6, '0');
   const rowGapFor = h => Math.max(3, Math.round(h * 0.18));
-  const cellHeight = () => cfg.style === ST_FLAP ? flap.cellH : seg.cellH;
+  const cellHeight = () => cfg.style === ST_FLAP ? flap.cellH : glowStyle() ? glow.cellH : seg.cellH;
   function rowY(r) {
     const block = cfg.rows * cellHeight() + (cfg.rows - 1) * rowGapPx;
     return Math.trunc((LCD_H - block) / 2) + r * (cellHeight() + rowGapPx);
@@ -505,14 +664,15 @@
     clampConfig();
     if (geometryChanged) {
       if (cfg.style === ST_MATRIX) mat.build(LCD_W, LCD_H, cfg.chars, cfg.rows, Math.min(100, 55 + cfg.thick * 5));
-      else if (cfg.style === ST_FLAP) {
+      else if (cfg.style === ST_FLAP || glowStyle()) {
         let h = LCD_H - 8;
         const spFor = h => Math.max(2, Math.round(f32(h * f32(0.06))));
         for (; h > 12; h--) {
           const w = Math.trunc(h * cfg.width / 100), fitsH = cfg.rows * h + (cfg.rows - 1) * rowGapFor(h) <= LCD_H - 8;
           if (fitsH && cfg.chars * w + (cfg.chars - 1) * spFor(h) <= LCD_W - 2) break;
         }
-        flap.build(h, Math.trunc(h * cfg.width / 100), spFor(h));
+        if (cfg.style === ST_FLAP) flap.build(h, Math.trunc(h * cfg.width / 100), spFor(h));
+        else glow.build(cfg.style === ST_NEON ? GLOW_NEON : GLOW_CRT, LCD_W, LCD_H, h, Math.trunc(h * cfg.width / 100), spFor(h));
         rowGapPx = cfg.rows > 1 ? rowGapFor(h) : 0;
       } else {
         let g = null;
@@ -526,9 +686,16 @@
         rowGapPx = cfg.rows > 1 ? rowGapFor(g.h) : 0;
       }
     }
-    if (cfg.style === ST_MATRIX) mat.setColors(cfg.on, ghostColor(), cfg.bg);
-    else if (cfg.style === ST_FLAP) flap.setColors(cfg.on, ghostColor(), cfg.bg);
-    else seg.setColors(cfg.on, ghostColor(), cfg.bg);
+    const [c1, c2] = styleColors(cfg.style);
+    if (cfg.style === ST_MATRIX) mat.setColors(c1, ghostColor(c1, c2), c2);
+    else if (cfg.style === ST_FLAP) {
+      let card = c1;
+      for (let k = 1; luma(card) < 40 && k <= 16; k++) card = mix888(c1, 0xFFFFFF, k);
+      const ink = cfg.c2[ST_FLAP] < 0 ? autoSecond(ST_FLAP, card) : readable(c2, card, 75);
+      flap.setColors(ink, card, 0x0E1014);
+    }
+    else if (glowStyle()) glow.setColors(c1, c2);
+    else seg.setColors(c1, ghostColor(c1, c2), c2);
     const r0 = rowText[0], r1 = rowText[1];
     layoutRows();
     if (r0 !== rowText[0] || r1 !== rowText[1] || geometryChanged) scrollPos = 0;
@@ -552,15 +719,19 @@
   }
   function drawCell(x, y, from, to, mix) {
     if (cfg.style === ST_FLAP) flap.drawCharFade(fb, LCD_W, LCD_H, x, y, from, to, mix);
+    else if (glowStyle()) glow.drawCharFade(x, y, from, to, mix);
     else seg.drawCharFade(fb, LCD_W, LCD_H, x, y, segPattern(from), segPattern(to), mix);
   }
-  const cellAdvance = () => cfg.style === ST_FLAP ? flap.advance : seg.advance;
-  const cellsWidth = n => cfg.style === ST_FLAP ? flap.textWidth(n) : seg.textWidth(n);
-  function drawRow(txt, y0) {
+  const cellAdvance = () => cfg.style === ST_FLAP ? flap.advance : glowStyle() ? glow.advance : seg.advance;
+  const cellsWidth = n => cfg.style === ST_FLAP ? flap.textWidth(n) : glowStyle() ? glow.textWidth(n) : seg.textWidth(n);
+  // cursor: Röhrenmonitor, letzte Zeile: blinkender Strich hinter dem Text, wenn er Platz hat
+  function drawRow(txt, y0, cursor) {
     const n = txt.length, chars = cfg.chars;
     if (n <= chars) {
-      const x = Math.trunc((LCD_W - cellsWidth(n)) / 2);
+      const cur = cursor && cfg.style === ST_CRT && n < chars;
+      const x = Math.trunc((LCD_W - cellsWidth(n + (cur ? 1 : 0))) / 2);
       for (let i = 0; i < n; i++) drawCell(x + i * cellAdvance(), y0, txt[i], txt[i], 16);
+      if (cur && Math.trunc(millis() / 530) % 2 === 0) drawCell(x + n * cellAdvance(), y0, '_', '_', 16);
       return;
     }
     const L = n + cfg.gap, period = 1 / cfg.speed, pos = scrollPos % (L * period);
@@ -589,26 +760,29 @@
     const txt = ovl ? overlayText : (noText() ? hint : rowText[0]);
     if (overlayUntil && millis() >= overlayUntil) { overlayUntil = 0; scrollPos = 0; }
     const matrix = cfg.style === ST_MATRIX;
-    fb.fill(matrix ? mat.bg : cfg.style === ST_FLAP ? flap.bg : seg.bg);
+    fb.fill(matrix ? mat.bg : cfg.style === ST_FLAP ? flap.bg : glowStyle() ? glow.bg : seg.bg);
     if (matrix) mat.clear();
+    if (glowStyle()) glow.clear();
     if (countdownSec > 0) {
       const c = String(countdownSec);
       if (matrix) { mat.putChar(mat.centerCol(1), Math.trunc((mat.gy - 7) / 2), c); mat.paint(fb, LCD_W, LCD_H); }
       else {
         drawCell(Math.trunc((LCD_W - cellsWidth(1)) / 2), Math.trunc((LCD_H - cellHeight()) / 2), c, c, 16);
         if (cfg.style === ST_VFD) seg.vfdFinish(fb, LCD_W, LCD_H);
+        if (glowStyle()) glow.finish(fb);
       }
       return;
     }
     scrollPos += dt;
     const special = overlayUntil || noText();
     const ip = txt.indexOf(' IP ');
-    const row = (t, r) => { if (matrix) drawRowMatrix(t, r < 0 ? 0 : r); else drawRow(t, r < 0 ? Math.trunc((LCD_H - cellHeight()) / 2) : rowY(r)); };
+    const row = (t, r) => { if (matrix) drawRowMatrix(t, r < 0 ? 0 : r); else drawRow(t, r < 0 ? Math.trunc((LCD_H - cellHeight()) / 2) : rowY(r), r < 0 || r === cfg.rows - 1); };
     if (cfg.rows > 1 && !special) { for (let r = 0; r < 2; r++) row(rowText[r], r); }
     else if (cfg.rows > 1 && ip > 0) { row(txt.slice(0, ip), 0); row(txt.slice(ip + 1), 1); }   // WLAN-Hinweis zweizeilig
     else row(txt, matrix ? 0 : -1);
     if (matrix) mat.paint(fb, LCD_W, LCD_H);
     if (cfg.style === ST_VFD) seg.vfdFinish(fb, LCD_W, LCD_H);
+    if (glowStyle()) glow.finish(fb);
   }
 
   // ------------------------------------------------------------ BOOT-Taste (pollButton)
@@ -640,16 +814,14 @@
     }
     if (btn.clicks === 1 && !btn.down && now - btn.firstRelease > BT.DOUBLECLICK_MS) { btn.clicks = 0; onSingleClick(); }
   }
-  // Stile in der Reihenfolge ihrer Geschichte, mit ihren typischen Farben (STYLE_ORDER/STYLE_PRESET der Firmware)
-  const STYLE_NAMES = { de: ['LED', 'VFD', 'LCD', 'Punktmatrix', 'Klappen'], en: ['LED', 'VFD', 'LCD', 'dot matrix', 'split-flap'] };
+  // Namen der Stile (Index wie ST_...); Reihenfolge der Geschichte: D.styleOrder (STYLE_ORDER der Firmware)
+  const STYLE_NAMES = { de: ['LED', 'VFD', 'LCD', 'Punktmatrix', 'Klappen', 'Neon', 'Röhrenmonitor'], en: ['LED', 'VFD', 'LCD', 'dot matrix', 'split-flap', 'neon', 'CRT monitor'] };
   // "flap,vfd" <-> Bits, nächster eingeschalteter Stil (parseStyles/stylesList/nextStyle der Firmware)
   const parseStyles = l => { const w = String(l).split(/[ ,]+/); let m = 0; STYLE_KEYS.forEach((k, i) => { if (w.includes(k)) m |= 1 << i; }); return m; };
   const stylesList = () => D.styleOrder.filter(st => (cfg.styles >> st) & 1).map(st => STYLE_KEYS[st]).join(',');
   function nextStyle() {
     const i = D.styleOrder.indexOf(cfg.style), n = D.styleOrder.length;
     for (let k = 1; k <= n; k++) { const st = D.styleOrder[(i + k) % n]; if ((cfg.styles >> st) & 1) { cfg.style = st; break; } }
-    const p = D.stylePreset[cfg.style];
-    cfg.on = p[0]; cfg.bg = p[1]; cfg.ghost = p[2];
   }
   function onSingleClick() {
     nextStyle();
@@ -727,7 +899,8 @@
   function getConfig() {
     const b = BOARDS[boardKey];
     return JSON.stringify({
-      text: cfg.text, text2: cfg.text2, style: STYLE_KEYS[cfg.style] || 'led', styles: stylesList(), on: cfg.on, bg: cfg.bg, ghost: cfg.ghost, chars: cfg.chars, charsmax: b.charsMax, rows: cfg.rows,
+      text: cfg.text, text2: cfg.text2, style: STYLE_KEYS[cfg.style] || 'led', styles: stylesList(),
+      c1: hexColor(cfg.c1[cfg.style]), c2: cfg.c2[cfg.style] < 0 ? 'auto' : hexColor(cfg.c2[cfg.style]), on: styleColors(cfg.style)[0], bg: styleColors(cfg.style)[1], ghost: cfg.ghost, chars: cfg.chars, charsmax: b.charsMax, rows: cfg.rows,
       width: cfg.width, thick: cfg.thick, slant: cfg.slant, bright: cfg.bright, speed: cfg.speed, gap: cfg.gap, fade: cfg.fade,
       flip: cfg.flip, board: b.name,
       apssid: cfg.apSsid, apopen: !cfg.apPass, apip: AP_IP, lang: cfg.lang || '', staip: cfg.ssid && online ? STA_IP : ''
@@ -740,8 +913,9 @@
     if (a.has('styles')) { const m = parseStyles(a.get('styles')); if (m) { cfg.styles = m; if (!((m >> cfg.style) & 1)) nextStyle(); } }
     if (a.has('text')) cfg.text = a.get('text');
     if (a.has('text2')) cfg.text2 = a.get('text2');
-    if (a.has('on')) cfg.on = parseColor(a.get('on'));
-    if (a.has('bg')) cfg.bg = parseColor(a.get('bg'));
+    const a1 = a.get('c1') || a.get('on') || '', a2 = a.get('c2') || a.get('bg') || '';
+    if (a1) cfg.c1[cfg.style] = parseColor(a1);
+    if (a2) cfg.c2[cfg.style] = a2 === 'auto' ? -1 : parseColor(a2);
     for (const k of NUM) if (a.has(k)) cfg[k] = toInt(a.get(k));
     if (a.has('flip')) cfg.flip = a.get('flip') === '1';
     clampConfig();
