@@ -166,6 +166,13 @@ def demo_page(data_js, demo_js):
 LANG_JS = """<script>/* ?lang=de oder ?lang=en in der Adresse geht vor */try{const l=new URLSearchParams(location.search).get('lang');if(l==='de'||l==='en')localStorage.setItem('textdisplay.lang',l)}catch(e){}</script>"""
 
 
+# Nur beim T-Display-S3 ist ein Board gezeichnet, dort sitzt BOOT auf der gemalten Taste
+TASTEN = '''<style>html:not([data-board="s3"]) :is(.bk,.bk-text),html[data-board="s3"] #bootBtn{display:none!important}</style>
+<script src="tasten.js"></script>
+<script>boardKeys('.bezel',{boot:document.getElementById('bootBtn'),text:{boot:['kurz: Stil · 1 s halten: drehen','short: style · hold 1 s: rotate'],key:['ohne Funktion','not used']}})</script>
+'''
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'site', 'demo', 'index.html')
     ino = read(FW, 'Textdisplay.ino')
@@ -186,11 +193,12 @@ def main():
     html = demo_page(js_data, read(DEMO, 'demo.js').replace('</script', '<\\/script'))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
-        f.write(html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1).replace('</head>', '<style>\n' + read(os.path.join(os.path.dirname(DEMO), 'board.css')) + '</style></head>', 1))
+        f.write(html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1).replace('</head>', '<style>\n' + read(os.path.join(os.path.dirname(DEMO), 'board.css')) + '</style></head>', 1).replace('</body>', TASTEN + '</body>', 1))
     print('%s: %d Byte' % (os.path.relpath(out, ROOT), len(html.encode('utf-8'))))
     # Anleitung (PDF): die Einstellungsseite verlinkt sie relativ, wie auf dem Gerät
     for fn in ('Anleitung-A4.pdf', 'Anleitung-A4-EN.pdf'):
         shutil.copyfile(os.path.join(ROOT, 'docs', fn), os.path.join(os.path.dirname(os.path.abspath(out)), fn))
+    shutil.copyfile(os.path.join(ROOT, 'web', 'tasten.js'), os.path.join(os.path.dirname(os.path.abspath(out)), 'tasten.js'))   # Tasten am gezeichneten Board, auch für die Projektseite
     # Schrift der Einstellungsseite: dieselben WOFF2-Dateien, die das Gerät ausliefert (font.h).
     # Die Seite lädt sie relativ (font.woff2), also aus dem Ordner der Demo.
     fh = read('Textdisplay/font.h')

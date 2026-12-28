@@ -1002,5 +1002,13 @@ pio run -e t-display-s3 -t upload</code></pre>
   applyLang();
 })();
 </script>
+<script src="demo/tasten.js"></script>
+<script>
+// Im Board läuft die Demo, die gemalten Tasten wirken wie am Gerät
+if (window.boardKeys) {
+  boardKeys('.hero .shot img', { boot: '#bootBtn', live: { src: 'demo/?board=s3&vorschau', werte: { chars: 8, width: 42, thick: 8, fade: 40, text: 'HALLO' } },
+    text: { boot: ['1 Sekunde halten: drehen', 'hold for 1 second: rotate'], key: ['ohne Funktion', 'not used'] } });
+}
+</script>
 </body>
 </html>
