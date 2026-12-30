@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -185,6 +186,7 @@ def main():
         'defaults': defaults(ino),
         'ranges': ranges(ino),
         'styleOrder': style_order(ino),
+        'version': subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'version.py')], capture_output=True, text=True, check=True).stdout.strip(),
         'maxLen': int(re.search(r'#define\s+MAX_TEXT_LEN\s+(\d+)', ino).group(1)),
         'defines': {k: int(v) for k, v in re.findall(r'#define\s+(\w+_MS)\s+(\d+)', ino)},
         'boards': {'s2': board('st7735.h'), 's3': board('st7789_tdisplay_s3.h')},

@@ -483,7 +483,7 @@ static String networkInfo() {
   if (cfg.apPass.length()) s += " PW " + cfg.apPass;
   s += " IP " + WiFi.softAPIP().toString();
   if (WiFi.status() == WL_CONNECTED) s += " " + WiFi.SSID() + " " + names::host() + ".local IP " + WiFi.localIP().toString();   // verbundenes WLAN: Name und Adresse
-  return s;
+  return s + " FIRMWARE " FIRMWARE_VERSION;
 }
 
 // ---------------------------------------------------------------- Weboberflaeche

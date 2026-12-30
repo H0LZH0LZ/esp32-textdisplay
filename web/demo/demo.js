@@ -747,7 +747,7 @@
     if (cfg.apPass) s += ' PW ' + cfg.apPass;
     s += ' IP ' + AP_IP;
     if (cfg.ssid && online) s += ' ' + cfg.ssid + ' ' + (cfg.host || 'textdisplay') + '-1.local IP ' + STA_IP;
-    return s;
+    return s + ' FIRMWARE ' + D.version;
   }
   function showOverlay(text, ms) { overlayText = toShown(text); overlayUntil = millis() + ms; scrollPos = 0; }
   function renderFrame(dt) {
